@@ -1,0 +1,54 @@
+# Styles des etiquettes ; auto reprend initialement secondary.
+labels:
+  primary:
+    fam: serif
+    size: 8.2
+    weight: semibold
+    style: normal
+    color: ink
+    alt_size: 6.6
+    stem_lw: 0.55
+  secondary:
+    fam: serif
+    size: 6.6
+    weight: normal
+    style: italic
+    color: ink2
+    alt_size: 5.6
+    stem_lw: 0.4
+  ski:
+    fam: sans
+    size: 6.8
+    weight: semibold
+    style: normal
+    color: ski
+    alt_size: 5.8
+    stem_lw: 0.5
+  site:
+    fam: serif
+    size: 7.6
+    weight: semibold
+    style: italic
+    color: site
+    alt_size: 6.2
+    stem_lw: 0.5
+  near:
+    fam: serif
+    size: 7.2
+    weight: semibold
+    style: italic
+    color: accent
+    alt_size: 6.0
+    stem_lw: 0.5
+  auto:
+    fam: serif
+    size: 6.6
+    weight: normal
+    style: italic
+    color: ink2
+    alt_size: 5.6
+    stem_lw: 0.4
+markers:
+  ski: D
+  site: ^
+  near: o

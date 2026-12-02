@@ -1,0 +1,660 @@
+{
+  "OBS": {
+    "lat": 43.31943,
+    "lon": 1.53543,
+    "alt_m": 264.0,
+    "az_start": 148.0,
+    "az_end": 252.0,
+    "az_step": 0.1,
+    "max_dist_m": 165000.0,
+    "dist_step_m": 250.0,
+    "refraction_k": 0.13,
+    "earth_radius_m": 6371000.0,
+    "place_name": "Cintegabelle",
+    "dpi": 300
+  },
+  "SECTORS": [
+    [
+      "PAYS DE SAULT",
+      150.0,
+      156.5,
+      "top"
+    ],
+    [
+      "MASSIF DE TABE",
+      157.0,
+      164.0,
+      "top"
+    ],
+    [
+      "VALLÉE DE L'ARIÈGE",
+      168.0,
+      175.0,
+      "bottom"
+    ],
+    [
+      "ANDORRE",
+      176.5,
+      182.5,
+      "top"
+    ],
+    [
+      "HAUT-COUSERANS",
+      188.0,
+      199.0,
+      "top"
+    ],
+    [
+      "MASSIF DU VALIER",
+      206.0,
+      217.0,
+      "top"
+    ],
+    [
+      "VAL D'ARAN",
+      218.5,
+      224.0,
+      "top"
+    ],
+    [
+      "MASSIF DU POSETS",
+      228.5,
+      232.5,
+      "top"
+    ],
+    [
+      "HAUTES-PYRÉNÉES",
+      238.0,
+      250.0,
+      "top"
+    ]
+  ],
+  "PEAKS": [
+    [
+      "Pic de Soularac",
+      "primary",
+      2368
+    ],
+    [
+      "Mont Fourcat",
+      "primary",
+      2001
+    ],
+    [
+      "Puig de la Grava",
+      "primary",
+      2671
+    ],
+    [
+      "Mirabail",
+      "primary",
+      2617
+    ],
+    [
+      "Pic de Mil Menut",
+      "primary",
+      2778
+    ],
+    [
+      "Tosa de Siscaro",
+      "primary",
+      2818
+    ],
+    [
+      "Pic de l'Estanyo",
+      "primary",
+      2915
+    ],
+    [
+      "Pic de la Font Blanca",
+      "primary",
+      2903
+    ],
+    [
+      "Pica d'Estats",
+      "primary",
+      3143
+    ],
+    [
+      "Pic de Certascan",
+      "primary",
+      2853
+    ],
+    [
+      "Mont-Roig",
+      "primary",
+      2864
+    ],
+    [
+      "Tuc de Bonabe",
+      "primary",
+      2720
+    ],
+    [
+      "Tuc de Barlonguera",
+      "primary",
+      2802
+    ],
+    [
+      "Pic de Mauberme",
+      "primary",
+      2881
+    ],
+    [
+      "Mont Valier",
+      "primary",
+      2838
+    ],
+    [
+      "Aneto",
+      "primary",
+      3404
+    ],
+    [
+      "Posets",
+      "primary",
+      3375
+    ],
+    [
+      "Pic du Midi de Bigorre",
+      "primary",
+      2877
+    ],
+    [
+      "Pic de Mariola",
+      "secondary",
+      null
+    ],
+    [
+      "Sarrat de Rouquieres",
+      "secondary",
+      1630
+    ],
+    [
+      "La Frau",
+      "secondary",
+      1925
+    ],
+    [
+      "Pic de l'Aspre",
+      "secondary",
+      1011
+    ],
+    [
+      "Roc Negre",
+      "secondary",
+      969
+    ],
+    [
+      "Rochers de la Mirouge",
+      "secondary",
+      1542
+    ],
+    [
+      "Prat Moll",
+      "secondary",
+      1999
+    ],
+    [
+      "Pic Oest de Casamanya",
+      "secondary",
+      2746
+    ],
+    [
+      "Rocher de Batail",
+      "secondary",
+      1715
+    ],
+    [
+      "Pic de Pioulou",
+      "secondary",
+      2166
+    ],
+    [
+      "Cap de la Dosse",
+      "secondary",
+      1948
+    ],
+    [
+      "Pic Près de Puntussan",
+      "secondary",
+      2702
+    ],
+    [
+      "Pic de Seron",
+      "secondary",
+      2489
+    ],
+    [
+      "Tuc de Marterat",
+      "secondary",
+      2666
+    ],
+    [
+      "Pic del Port de Tavascan",
+      "secondary",
+      null
+    ],
+    [
+      "Pic du Portanech",
+      "secondary",
+      2559
+    ],
+    [
+      "Pic de Bassibie",
+      "secondary",
+      2543
+    ],
+    [
+      "Pic de Fonta",
+      "secondary",
+      1934
+    ],
+    [
+      "Pic d'Echeil",
+      "secondary",
+      875
+    ],
+    [
+      "Cap de Bouirech",
+      "secondary",
+      1874
+    ],
+    [
+      "Cabaneres",
+      "secondary",
+      753
+    ],
+    [
+      "Pic de Serre-Haute",
+      "secondary",
+      2714
+    ],
+    [
+      "Pic de Serau",
+      "secondary",
+      1720
+    ]
+  ],
+  "NUDGE_DEG": {},
+  "FIXED": [
+    [
+      "Ax 3 Domaines",
+      42.7017,
+      1.8386,
+      1400,
+      "ski"
+    ],
+    [
+      "Les Monts d'Olmes",
+      42.8317,
+      1.7433,
+      1450,
+      "ski"
+    ],
+    [
+      "Guzet",
+      42.785,
+      1.298,
+      1500,
+      "ski"
+    ],
+    [
+      "Château de Montségur",
+      42.874,
+      1.833,
+      1216,
+      "site"
+    ],
+    [
+      "Foix",
+      42.965,
+      1.6054,
+      400,
+      "place"
+    ],
+    [
+      "Le Mas-d'Azil",
+      43.0786,
+      1.3617,
+      290,
+      "place"
+    ],
+    [
+      "Saint-Girons",
+      42.9855,
+      1.1455,
+      400,
+      "place"
+    ],
+    [
+      "Saint-Gaudens",
+      43.1086,
+      0.7236,
+      400,
+      "place"
+    ],
+    [
+      "Lourdes",
+      43.0946,
+      -0.0457,
+      420,
+      "place"
+    ],
+    [
+      "Tarbes",
+      43.2328,
+      0.0781,
+      320,
+      "place"
+    ]
+  ],
+  "NEAR_POIS": [
+    {
+      "name": "Église de Cintegabelle",
+      "osm_id": "way/249545347",
+      "h_m": 0.0
+    },
+    {
+      "name": "Église Saint-Julien",
+      "osm_id": "way/249682648",
+      "h_m": 0.0,
+      "ridge": true
+    },
+    {
+      "name": "Château d'eau",
+      "osm_id": "node/2562616713",
+      "h_m": 0.0,
+      "ridge": true
+    }
+  ],
+  "POSTER": {
+    "exaggeration": null,
+    "valley_pad_deg": 0.3,
+    "layer_edges_km": [
+      0,
+      6,
+      11.5,
+      14,
+      20,
+      30,
+      42,
+      55,
+      70,
+      85,
+      100,
+      118,
+      140,
+      165
+    ],
+    "accent_layers_km": [
+      [
+        11.5,
+        14.0
+      ]
+    ],
+    "accent_fade_deg": 5.0,
+    "near_snap": true,
+    "smooth_deg": 0.18,
+    "upsample": 3,
+    "haze_length_km": 75.0,
+    "mist_depth_cm": 1.8,
+    "mist_strength": 0.55,
+    "relief_depth_cm": 2.2,
+    "relief_smooth": 2.0,
+    "echo_n": 6,
+    "echo_gap_cm": 0.16,
+    "label_gap_cm": 0.18,
+    "label_name_alt_gap_cm": 0.14,
+    "label_pad_cm": 0.1,
+    "show_secondary": true,
+    "hidden_tol_deg": 0.12,
+    "hidden_policy": "drop_secondary",
+    "visibility": "silhouette",
+    "peak_snap_radius_m": 400,
+    "hint_tol_m": 150,
+    "peaks_file": "peaks_osm.json",
+    "near_file": "near_osm.json",
+    "cand_prominence_deg": 0.08,
+    "fill_gap_deg": 1.6,
+    "max_auto": 30,
+    "compass_step_deg": 22.5,
+    "compass_minor_deg": 5.0,
+    "compass_show_degrees": false,
+    "cartouche": true,
+    "footer_silhouette": true,
+    "title_rule": true,
+    "serif": [
+      "Cormorant Garamond",
+      "EB Garamond",
+      "Playfair Display",
+      "Libre Baskerville",
+      "Georgia",
+      "DejaVu Serif"
+    ],
+    "sans": [
+      "Lato",
+      "Source Sans 3",
+      "Helvetica Neue",
+      "Arial",
+      "DejaVu Sans"
+    ],
+    "title": "LES PYRÉNÉES",
+    "data_credit": "Copernicus GLO-30",
+    "output_base": "pyrenees_poster"
+  },
+  "PRESETS": {
+    "60x20": {
+      "poster_cm": [
+        60.0,
+        20.0
+      ],
+      "margins_cm": {
+        "left": 1.6,
+        "right": 1.6,
+        "bottom": 3.4,
+        "top": 1.0
+      },
+      "strip_cm": 1.9,
+      "sector_headroom_cm": 1.5,
+      "exaggeration_max": 6.5,
+      "font_scale": 1.0,
+      "fan_cm": 1.4,
+      "title_size": 21,
+      "title_y_cm": 1.85,
+      "sub_y_cm": 0.95,
+      "legend_y_cm": 1.75,
+      "legend_width_cm": 9.5,
+      "cartouche_cm": [
+        30.0,
+        0.65,
+        2.0
+      ],
+      "footer_sil_cm": [
+        14.5,
+        1.0,
+        11.0,
+        0.9
+      ]
+    },
+    "60x30": {
+      "poster_cm": [
+        60.0,
+        30.0
+      ],
+      "margins_cm": {
+        "left": 2.0,
+        "right": 2.0,
+        "bottom": 4.8,
+        "top": 1.6
+      },
+      "strip_cm": 2.4,
+      "sector_headroom_cm": 2.0,
+      "exaggeration_max": 8.0,
+      "font_scale": 1.2,
+      "fan_cm": 2.0,
+      "title_size": 28,
+      "title_y_cm": 2.7,
+      "sub_y_cm": 1.3,
+      "legend_y_cm": 2.6,
+      "legend_width_cm": 11.0,
+      "cartouche_cm": [
+        30.0,
+        0.9,
+        2.9
+      ],
+      "footer_sil_cm": [
+        17.5,
+        1.4,
+        10.0,
+        1.2
+      ]
+    }
+  },
+  "THEMES": {
+    "day": {
+      "colors": {
+        "paper": "#FBF9F5",
+        "frame": "#17212B",
+        "sky_top": "#E9EEF3",
+        "sky_mid": "#F1F2F0",
+        "sky_horizon": "#F8F0E5",
+        "glow": "#F3C99C",
+        "haze": "#DCE5EE",
+        "near": "#25323F",
+        "rim": "#FFFFFF",
+        "light": "#FFF1DC",
+        "shade": "#1B2733",
+        "ground": "#3C4957",
+        "ground_bottom": "#8795A3",
+        "ink": "#17212B",
+        "ink2": "#5E6B78",
+        "ski": "#1E6B7B",
+        "site": "#9A4B2F",
+        "sector": "#1E6B7B",
+        "cream": "#F3EFE6",
+        "accent": "#A9755A",
+        "title": "#17212B"
+      },
+      "relief_light": 0.34,
+      "light_dir": 1,
+      "glow_az": 152.0,
+      "glow_width_deg": 18.0,
+      "glow_strength": 0.75,
+      "glow_height_cm": 3.2,
+      "glow_smooth": 0,
+      "accent_alpha": 0.55,
+      "accent_lw": 0.7,
+      "accent_halo": 0.0,
+      "cartouche": true,
+      "footer_silhouette": true,
+      "stars": 0,
+      "grain": true,
+      "grain_strength": 0.05,
+      "grain_rgb": 40
+    },
+    "night": {
+      "colors": {
+        "paper": "#0C1520",
+        "frame": "#8896A8",
+        "sky_top": "#070D17",
+        "sky_mid": "#122033",
+        "sky_horizon": "#27405C",
+        "glow": "#BE9A80",
+        "haze": "#2A3E58",
+        "near": "#050A10",
+        "rim": "#F0D9AE",
+        "light": "#EBD3A8",
+        "shade": "#010306",
+        "ground": "#04080C",
+        "ground_bottom": "#16222F",
+        "ink": "#F0E8D6",
+        "ink2": "#9FB1C4",
+        "ski": "#80D3DB",
+        "site": "#EBA574",
+        "sector": "#E4C27C",
+        "cream": "#E3DCCB",
+        "accent": "#C7A584",
+        "title": "#D9C7A0"
+      },
+      "relief_light": 0.22,
+      "light_dir": -1,
+      "relief_smooth": 3.5,
+      "glow_az": 222.0,
+      "glow_width_deg": 28.0,
+      "glow_strength": 0.3,
+      "glow_height_cm": 4.5,
+      "glow_smooth": 8,
+      "accent_alpha": 0.5,
+      "accent_lw": 0.7,
+      "accent_halo": 0.0,
+      "cartouche": false,
+      "footer_silhouette": false,
+      "stars": 450,
+      "grain": true,
+      "grain_strength": 0.045,
+      "grain_rgb": 235
+    }
+  },
+  "STYLE": {
+    "primary": {
+      "fam": "serif",
+      "size": 8.2,
+      "weight": "semibold",
+      "style": "normal",
+      "color": "ink",
+      "alt_size": 6.6,
+      "stem_lw": 0.55
+    },
+    "secondary": {
+      "fam": "serif",
+      "size": 6.6,
+      "weight": "normal",
+      "style": "italic",
+      "color": "ink2",
+      "alt_size": 5.6,
+      "stem_lw": 0.4
+    },
+    "ski": {
+      "fam": "sans",
+      "size": 6.8,
+      "weight": "semibold",
+      "style": "normal",
+      "color": "ski",
+      "alt_size": 5.8,
+      "stem_lw": 0.5
+    },
+    "site": {
+      "fam": "serif",
+      "size": 7.6,
+      "weight": "semibold",
+      "style": "italic",
+      "color": "site",
+      "alt_size": 6.2,
+      "stem_lw": 0.5
+    },
+    "near": {
+      "fam": "serif",
+      "size": 7.2,
+      "weight": "semibold",
+      "style": "italic",
+      "color": "accent",
+      "alt_size": 6.0,
+      "stem_lw": 0.5
+    },
+    "auto": {
+      "fam": "serif",
+      "size": 6.6,
+      "weight": "normal",
+      "style": "italic",
+      "color": "ink2",
+      "alt_size": 5.6,
+      "stem_lw": 0.4
+    }
+  },
+  "MARKERS": {
+    "ski": "D",
+    "site": "^",
+    "near": "o"
+  }
+}

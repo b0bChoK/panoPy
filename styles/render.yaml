@@ -1,0 +1,45 @@
+# Reglages communs. Les valeurs propres au point de vue sont dans project.yaml.
+exaggeration: null
+accent_fade_deg: 5.0
+near_snap: true
+smooth_deg: 0.18
+upsample: 3
+haze_length_km: 75.0
+mist_depth_cm: 1.8
+mist_strength: 0.55
+relief_depth_cm: 2.2
+relief_smooth: 2.0
+echo_n: 6
+echo_gap_cm: 0.16
+label_gap_cm: 0.18
+label_name_alt_gap_cm: 0.14
+label_pad_cm: 0.1
+show_secondary: true
+hidden_tol_deg: 0.12
+hidden_policy: drop_secondary
+visibility: silhouette
+peak_snap_radius_m: 400
+hint_tol_m: 150
+cand_prominence_deg: 0.08
+fill_gap_deg: 1.6
+max_auto: 30
+compass_step_deg: 22.5
+compass_minor_deg: 5.0
+compass_show_degrees: false
+cartouche: true
+footer_silhouette: true
+title_rule: true
+serif:
+- Cormorant Garamond
+- EB Garamond
+- Playfair Display
+- Libre Baskerville
+- Georgia
+- DejaVu Serif
+sans:
+- Lato
+- Source Sans 3
+- Helvetica Neue
+- Arial
+- DejaVu Sans
+data_credit: Copernicus GLO-30

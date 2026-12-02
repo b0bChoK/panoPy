@@ -1,0 +1,28 @@
+# Dimensions en cm ; tailles de texte en points.
+poster_cm:
+- 60.0
+- 20.0
+margins_cm:
+  left: 1.6
+  right: 1.6
+  bottom: 3.4
+  top: 1.0
+strip_cm: 1.9
+sector_headroom_cm: 1.5
+exaggeration_max: 6.5
+font_scale: 1.0
+fan_cm: 1.4
+title_size: 21
+title_y_cm: 1.85
+sub_y_cm: 0.95
+legend_y_cm: 1.75
+legend_width_cm: 9.5
+cartouche_cm:
+- 30.0
+- 0.65
+- 2.0
+footer_sil_cm:
+- 14.5
+- 1.0
+- 11.0
+- 0.9

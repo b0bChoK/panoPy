@@ -1,0 +1,42 @@
+# Palette et ambiance. Les graines conservent les etoiles et le grain actuels.
+colors:
+  paper: '#0C1520'
+  frame: '#8896A8'
+  sky_top: '#070D17'
+  sky_mid: '#122033'
+  sky_horizon: '#27405C'
+  glow: '#BE9A80'
+  haze: '#2A3E58'
+  near: '#050A10'
+  rim: '#F0D9AE'
+  light: '#EBD3A8'
+  shade: '#010306'
+  ground: '#04080C'
+  ground_bottom: '#16222F'
+  ink: '#F0E8D6'
+  ink2: '#9FB1C4'
+  ski: '#80D3DB'
+  site: '#EBA574'
+  sector: '#E4C27C'
+  cream: '#E3DCCB'
+  accent: '#C7A584'
+  title: '#D9C7A0'
+relief_light: 0.22
+light_dir: -1
+relief_smooth: 3.5
+glow_az: 222.0
+glow_width_deg: 28.0
+glow_strength: 0.3
+glow_height_cm: 4.5
+glow_smooth: 8
+accent_alpha: 0.5
+accent_lw: 0.7
+accent_halo: 0.0
+cartouche: false
+footer_silhouette: false
+stars: 450
+grain: true
+grain_strength: 0.045
+grain_rgb: 235
+stars_seed: 11
+grain_seed: 7

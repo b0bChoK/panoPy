@@ -1,0 +1,226 @@
+# Reperes historiques de Cintegabelle. h_m est ajoute au-dessus de la crete ; ridge ancre sur la strate.
+sectors:
+- name: PAYS DE SAULT
+  az_min: 150.0
+  az_max: 156.5
+  position: top
+- name: MASSIF DE TABE
+  az_min: 157.0
+  az_max: 164.0
+  position: top
+- name: VALLÉE DE L'ARIÈGE
+  az_min: 168.0
+  az_max: 175.0
+  position: bottom
+- name: ANDORRE
+  az_min: 176.5
+  az_max: 182.5
+  position: top
+- name: HAUT-COUSERANS
+  az_min: 188.0
+  az_max: 199.0
+  position: top
+- name: MASSIF DU VALIER
+  az_min: 206.0
+  az_max: 217.0
+  position: top
+- name: VAL D'ARAN
+  az_min: 218.5
+  az_max: 224.0
+  position: top
+- name: MASSIF DU POSETS
+  az_min: 228.5
+  az_max: 232.5
+  position: top
+- name: HAUTES-PYRÉNÉES
+  az_min: 238.0
+  az_max: 250.0
+  position: top
+peaks:
+- name: Pic de Soularac
+  tier: primary
+  altitude_hint_m: 2368
+- name: Mont Fourcat
+  tier: primary
+  altitude_hint_m: 2001
+- name: Puig de la Grava
+  tier: primary
+  altitude_hint_m: 2671
+- name: Mirabail
+  tier: primary
+  altitude_hint_m: 2617
+- name: Pic de Mil Menut
+  tier: primary
+  altitude_hint_m: 2778
+- name: Tosa de Siscaro
+  tier: primary
+  altitude_hint_m: 2818
+- name: Pic de l'Estanyo
+  tier: primary
+  altitude_hint_m: 2915
+- name: Pic de la Font Blanca
+  tier: primary
+  altitude_hint_m: 2903
+- name: Pica d'Estats
+  tier: primary
+  altitude_hint_m: 3143
+- name: Pic de Certascan
+  tier: primary
+  altitude_hint_m: 2853
+- name: Mont-Roig
+  tier: primary
+  altitude_hint_m: 2864
+- name: Tuc de Bonabe
+  tier: primary
+  altitude_hint_m: 2720
+- name: Tuc de Barlonguera
+  tier: primary
+  altitude_hint_m: 2802
+- name: Pic de Mauberme
+  tier: primary
+  altitude_hint_m: 2881
+- name: Mont Valier
+  tier: primary
+  altitude_hint_m: 2838
+- name: Aneto
+  tier: primary
+  altitude_hint_m: 3404
+- name: Posets
+  tier: primary
+  altitude_hint_m: 3375
+- name: Pic du Midi de Bigorre
+  tier: primary
+  altitude_hint_m: 2877
+- name: Pic de Mariola
+  tier: secondary
+  altitude_hint_m: null
+- name: Sarrat de Rouquieres
+  tier: secondary
+  altitude_hint_m: 1630
+- name: La Frau
+  tier: secondary
+  altitude_hint_m: 1925
+- name: Pic de l'Aspre
+  tier: secondary
+  altitude_hint_m: 1011
+- name: Roc Negre
+  tier: secondary
+  altitude_hint_m: 969
+- name: Rochers de la Mirouge
+  tier: secondary
+  altitude_hint_m: 1542
+- name: Prat Moll
+  tier: secondary
+  altitude_hint_m: 1999
+- name: Pic Oest de Casamanya
+  tier: secondary
+  altitude_hint_m: 2746
+- name: Rocher de Batail
+  tier: secondary
+  altitude_hint_m: 1715
+- name: Pic de Pioulou
+  tier: secondary
+  altitude_hint_m: 2166
+- name: Cap de la Dosse
+  tier: secondary
+  altitude_hint_m: 1948
+- name: Pic Près de Puntussan
+  tier: secondary
+  altitude_hint_m: 2702
+- name: Pic de Seron
+  tier: secondary
+  altitude_hint_m: 2489
+- name: Tuc de Marterat
+  tier: secondary
+  altitude_hint_m: 2666
+- name: Pic del Port de Tavascan
+  tier: secondary
+  altitude_hint_m: null
+- name: Pic du Portanech
+  tier: secondary
+  altitude_hint_m: 2559
+- name: Pic de Bassibie
+  tier: secondary
+  altitude_hint_m: 2543
+- name: Pic de Fonta
+  tier: secondary
+  altitude_hint_m: 1934
+- name: Pic d'Echeil
+  tier: secondary
+  altitude_hint_m: 875
+- name: Cap de Bouirech
+  tier: secondary
+  altitude_hint_m: 1874
+- name: Cabaneres
+  tier: secondary
+  altitude_hint_m: 753
+- name: Pic de Serre-Haute
+  tier: secondary
+  altitude_hint_m: 2714
+- name: Pic de Serau
+  tier: secondary
+  altitude_hint_m: 1720
+fixed:
+- name: Ax 3 Domaines
+  lat: 42.7017
+  lon: 1.8386
+  alt_m: 1400
+  tier: ski
+- name: Les Monts d'Olmes
+  lat: 42.8317
+  lon: 1.7433
+  alt_m: 1450
+  tier: ski
+- name: Guzet
+  lat: 42.785
+  lon: 1.298
+  alt_m: 1500
+  tier: ski
+- name: Château de Montségur
+  lat: 42.874
+  lon: 1.833
+  alt_m: 1216
+  tier: site
+- name: Foix
+  lat: 42.965
+  lon: 1.6054
+  alt_m: 400
+  tier: place
+- name: Le Mas-d'Azil
+  lat: 43.0786
+  lon: 1.3617
+  alt_m: 290
+  tier: place
+- name: Saint-Girons
+  lat: 42.9855
+  lon: 1.1455
+  alt_m: 400
+  tier: place
+- name: Saint-Gaudens
+  lat: 43.1086
+  lon: 0.7236
+  alt_m: 400
+  tier: place
+- name: Lourdes
+  lat: 43.0946
+  lon: -0.0457
+  alt_m: 420
+  tier: place
+- name: Tarbes
+  lat: 43.2328
+  lon: 0.0781
+  alt_m: 320
+  tier: place
+near:
+- name: Église de Cintegabelle
+  osm_id: way/249545347
+  h_m: 0.0
+- name: Église Saint-Julien
+  osm_id: way/249682648
+  h_m: 0.0
+  ridge: true
+- name: Château d'eau
+  osm_id: node/2562616713
+  h_m: 0.0
+  ridge: true
+nudge_deg: {}

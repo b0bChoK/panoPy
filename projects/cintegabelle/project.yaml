@@ -1,0 +1,76 @@
+# Chemins relatifs a ce fichier. Angles en degres, distances en metres sauf suffixe _km.
+# alt_m=264 conserve volontairement les 10 m ajoutes historiquement pour degager la vue.
+# Dupliquer ce dossier pour un autre point de vue, puis adapter observateur, zones OSM et reperes.
+schema_version: 1
+observer:
+  lat: 43.31943
+  lon: 1.53543
+  alt_m: 264.0
+  az_start: 148.0
+  az_end: 252.0
+  az_step: 0.1
+  max_dist_m: 165000.0
+  dist_step_m: 250.0
+  refraction_k: 0.13
+  earth_radius_m: 6371000.0
+  place_name: Cintegabelle
+  dpi: 300
+data:
+  dem_dir: ../../dem_tiles
+  fonts_dir: ../../fonts
+  peaks_file: data/peaks_osm.json
+  near_file: data/near_osm.json
+  peaks_bbox:
+  - 41.7
+  - 0.0
+  - 43.1
+  - 3.0
+  near_bbox:
+  - 43.15
+  - 1.3
+  - 43.34
+  - 1.75
+  user_agent: panoPy-poster/0.1 (configurez votre contact avant tout telechargement)
+landmarks: landmarks.yaml
+styles:
+  render: ../../styles/render.yaml
+  typography: ../../styles/typography.yaml
+  formats:
+    60x20: ../../styles/formats/60x20.yaml
+    60x30: ../../styles/formats/60x30.yaml
+  themes:
+    day: ../../styles/themes/day.yaml
+    night: ../../styles/themes/night.yaml
+poster:
+  title: LES PYRÉNÉES
+  output_base: pyrenees_poster
+  valley_pad_deg: 0.3
+  layer_edges_km:
+  - 0
+  - 6
+  - 11.5
+  - 14
+  - 20
+  - 30
+  - 42
+  - 55
+  - 70
+  - 85
+  - 100
+  - 118
+  - 140
+  - 165
+  accent_layers_km:
+  - - 11.5
+    - 14.0
+execution:
+  presets:
+  - 60x20
+  themes:
+  - day
+  - night
+  outdir: ../../out
+  dpi: 300
+  preview: false
+  preview_dpi: 100
+  no_grain: false
