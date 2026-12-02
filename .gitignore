@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+.venv-*/
+*.egg-info/
+build/
+dist/
+.panopy/
+out/
+dem_tiles/
+fonts/
+res/
+.env
+.env.*
+!.env.example
+dem_cache_cintegabelle_v3.json
+pyrenees_wireframe_3x1_v7.svg
+pyrenees_wireframe_3x1_v7.pdf

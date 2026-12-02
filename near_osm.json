@@ -1,0 +1,1532 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-02T10:00:27Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 2562616713,
+  "lat": 43.2284457,
+  "lon": 1.4362498,
+  "tags": {
+    "height": "47",
+    "man_made": "water_tower",
+    "ref:FR:ANFR": "1859135",
+    "source": "data.gouv.fr:ANFR - 08/2019"
+  }
+},
+{
+  "type": "node",
+  "id": 4681418506,
+  "lat": 43.2742499,
+  "lon": 1.6751100,
+  "tags": {
+    "man_made": "water_tower"
+  }
+},
+{
+  "type": "node",
+  "id": 4691932017,
+  "lat": 43.2781841,
+  "lon": 1.6995672,
+  "tags": {
+    "man_made": "water_tower"
+  }
+},
+{
+  "type": "node",
+  "id": 9045629954,
+  "lat": 43.2780003,
+  "lon": 1.3123278,
+  "tags": {
+    "man_made": "water_tower"
+  }
+},
+{
+  "type": "node",
+  "id": 10035076163,
+  "lat": 43.2097672,
+  "lon": 1.4463926,
+  "tags": {
+    "amenity": "place_of_worship",
+    "denomination": "evangelical",
+    "name": "Église protestante évangélique",
+    "religion": "christian"
+  }
+},
+{
+  "type": "node",
+  "id": 12003286747,
+  "lat": 43.1947104,
+  "lon": 1.6099115,
+  "tags": {
+    "man_made": "water_tower"
+  }
+},
+{
+  "type": "way",
+  "id": 99285241,
+  "center": {
+    "lat": 43.2967305,
+    "lon": 1.4013675
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Barthélemy",
+    "ref:FR:CEF": "31173_01",
+    "religion": "christian",
+    "wikidata": "Q38433437"
+  }
+},
+{
+  "type": "way",
+  "id": 108935868,
+  "center": {
+    "lat": 43.2172964,
+    "lon": 1.3297246
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Victor",
+    "ref:FR:CEF": "31103_01",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Impôts - Cadastre. Mise à jour : 2011",
+    "wikidata": "Q41755069"
+  }
+},
+{
+  "type": "way",
+  "id": 108940293,
+  "center": {
+    "lat": 43.2284766,
+    "lon": 1.3541993
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Sébastien",
+    "ref:FR:CEF": "31111_01",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Impôts - Cadastre. Mise à jour : 2011",
+    "wikidata": "Q41755081"
+  }
+},
+{
+  "type": "way",
+  "id": 108943576,
+  "center": {
+    "lat": 43.2223149,
+    "lon": 1.3675297
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Martin",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Impôts - Cadastre. Mise à jour : 2011",
+    "wikidata": "Q41755327"
+  }
+},
+{
+  "type": "way",
+  "id": 108945197,
+  "center": {
+    "lat": 43.2066715,
+    "lon": 1.3140377
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Notre-Dame",
+    "ref:FR:CEF": "31272_01",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Impôts - Cadastre. Mise à jour : 2011",
+    "wikidata": "Q38398505"
+  }
+},
+{
+  "type": "way",
+  "id": 108982180,
+  "center": {
+    "lat": 43.3093220,
+    "lon": 1.3034096
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Sainte-Catherine",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Impôts - Cadastre. Mise à jour : 2011",
+    "source:name": "clochers.org",
+    "wikidata": "Q38508457"
+  }
+},
+{
+  "type": "way",
+  "id": 116705769,
+  "center": {
+    "lat": 43.3279945,
+    "lon": 1.3206650
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "check_date": "2026-03-29",
+    "denomination": "catholic",
+    "heritage": "2",
+    "heritage:operator": "mhs",
+    "mhs:inscription_date": "1974-05-22",
+    "name": "Église Saint-Sulpice",
+    "ref:mhs": "PA00094478",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Impôts - Cadastre. Mise à jour : 2011",
+    "source:heritage": "data.gouv.fr, Ministère de la Culture - 2016",
+    "source:name": "clochers.org",
+    "wikidata": "Q22938497"
+  }
+},
+{
+  "type": "way",
+  "id": 172013393,
+  "center": {
+    "lat": 43.2336553,
+    "lon": 1.5748757
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Notre-Dame",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2023",
+    "wikidata": "Q38380994"
+  }
+},
+{
+  "type": "way",
+  "id": 248864521,
+  "center": {
+    "lat": 43.3209379,
+    "lon": 1.7114897
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Étienne",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2014",
+    "wikidata": "Q38568580"
+  }
+},
+{
+  "type": "way",
+  "id": 248994720,
+  "center": {
+    "lat": 43.3341000,
+    "lon": 1.6709380
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Pierre",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2013",
+    "wikidata": "Q41755365"
+  }
+},
+{
+  "type": "way",
+  "id": 248997248,
+  "center": {
+    "lat": 43.3389835,
+    "lon": 1.6349235
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "heritage": "2",
+    "heritage:operator": "mhs",
+    "mhs:inscription_date": "1980-04-25",
+    "name": "Église Notre-Dame de l'Assomption",
+    "ref:mhs": "PA00094393",
+    "religion": "christian",
+    "source": "data.gouv.fr:Ministère de la Culture - 08/2011",
+    "source:heritage": "data.gouv.fr:Ministère de la Culture - 04/2015",
+    "wheelchair": "yes",
+    "wikidata": "Q22938316"
+  }
+},
+{
+  "type": "way",
+  "id": 249040119,
+  "center": {
+    "lat": 43.3217019,
+    "lon": 1.6635545
+  },
+  "tags": {
+    "building": "yes",
+    "height": "34.8",
+    "man_made": "water_tower",
+    "source": "IGN - 09/2020"
+  }
+},
+{
+  "type": "way",
+  "id": 249040884,
+  "center": {
+    "lat": 43.2931370,
+    "lon": 1.6794615
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "denomination": "catholic",
+    "name": "Saint-Antoine de Gibel",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2013",
+    "wikidata": "Q38420090"
+  }
+},
+{
+  "type": "way",
+  "id": 249050237,
+  "center": {
+    "lat": 43.2872945,
+    "lon": 1.6327930
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "protestant",
+    "heritage": "3",
+    "heritage:operator": "mhs",
+    "mhs:inscription_date": "2015-05-20",
+    "name": "Temple protestant",
+    "ref:mhs": "PA31000094",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2013",
+    "source:heritage": "Ministère de la Culture - 2026-09",
+    "wikidata": "Q59197785"
+  }
+},
+{
+  "type": "way",
+  "id": 249050865,
+  "center": {
+    "lat": 43.2869975,
+    "lon": 1.6336890
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Sernin",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2013",
+    "wikidata": "Q41755063"
+  }
+},
+{
+  "type": "way",
+  "id": 249506408,
+  "center": {
+    "lat": 43.3076660,
+    "lon": 1.5984975
+  },
+  "tags": {
+    "building": "yes",
+    "height": "57",
+    "man_made": "water_tower",
+    "ref:FR:ANFR": "883977",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2013"
+  }
+},
+{
+  "type": "way",
+  "id": 249506411,
+  "center": {
+    "lat": 43.3010616,
+    "lon": 1.6077746
+  },
+  "tags": {
+    "building": "yes",
+    "height": "26",
+    "man_made": "water_tower",
+    "ref:FR:ANFR": "1820446",
+    "source": "data.gouv.fr:ANFR - 2023-01"
+  }
+},
+{
+  "type": "way",
+  "id": 249506945,
+  "center": {
+    "lat": 43.3205635,
+    "lon": 1.5884000
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Baudile",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2013",
+    "wikidata": "Q38434223"
+  }
+},
+{
+  "type": "way",
+  "id": 249541209,
+  "center": {
+    "lat": 43.3120445,
+    "lon": 1.5153940
+  },
+  "tags": {
+    "building": "church",
+    "name": "Église Notre-Dame-de-la-Salvetat",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2013",
+    "wikidata": "Q60385165"
+  }
+},
+{
+  "type": "way",
+  "id": 249541291,
+  "center": {
+    "lat": 43.3130000,
+    "lon": 1.5117140
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "denomination": "catholic",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2013"
+  }
+},
+{
+  "type": "way",
+  "id": 249541369,
+  "center": {
+    "lat": 43.2929670,
+    "lon": 1.5722595
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "denomination": "catholic",
+    "name": "Église Notre-Dame-de-Tramesaygues",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2013",
+    "wikidata": "Q60385507"
+  }
+},
+{
+  "type": "way",
+  "id": 249541419,
+  "center": {
+    "lat": 43.2949915,
+    "lon": 1.5739270
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "water_tower",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2013"
+  }
+},
+{
+  "type": "way",
+  "id": 249545347,
+  "center": {
+    "lat": 43.3129705,
+    "lon": 1.5325005
+  },
+  "tags": {
+    "alt_name": "Église Sainte-Vierge de la Nativité",
+    "amenity": "place_of_worship",
+    "building": "church",
+    "check_date": "2023-09-28",
+    "denomination": "catholic",
+    "heritage": "2",
+    "heritage:operator": "mhs",
+    "mhs:inscription_date": "1984-07-09",
+    "name": "Église Notre-Dame",
+    "ref:mhs": "PA00094315",
+    "religion": "christian",
+    "source": "data.gouv.fr:Ministère de la Culture - 08/2011",
+    "source:heritage": "data.gouv.fr:Ministère de la Culture - 04/2015",
+    "wikidata": "Q22938213"
+  }
+},
+{
+  "type": "way",
+  "id": 249677170,
+  "center": {
+    "lat": 43.2281030,
+    "lon": 1.4780200
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "denomination": "catholic",
+    "name": "Église Saint-Jean-Baptiste",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2013",
+    "wikidata": "Q38631916"
+  }
+},
+{
+  "type": "way",
+  "id": 249682609,
+  "center": {
+    "lat": 43.2721545,
+    "lon": 1.4202235
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "name": "Église Saint-Paul",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2013",
+    "wikidata": "Q60389581"
+  }
+},
+{
+  "type": "way",
+  "id": 249682648,
+  "center": {
+    "lat": 43.2271625,
+    "lon": 1.4410675
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Julien",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2013",
+    "wikidata": "Q38648018"
+  }
+},
+{
+  "type": "way",
+  "id": 249682753,
+  "center": {
+    "lat": 43.2553195,
+    "lon": 1.4705315
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "denomination": "catholic",
+    "name": "Église Saint-Étienne",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2013",
+    "wikidata": "Q29569380"
+  }
+},
+{
+  "type": "way",
+  "id": 249725026,
+  "center": {
+    "lat": 43.2989970,
+    "lon": 1.4675095
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "denomination": "catholic",
+    "name": "Église Notre-Dame de Caujac",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2013",
+    "wikidata": "Q38392751"
+  }
+},
+{
+  "type": "way",
+  "id": 249749914,
+  "center": {
+    "lat": 43.3117563,
+    "lon": 1.4564920
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "place_of_worship",
+    "denomination": "catholic",
+    "name": "Église de Grazac - St Sébastien et St Fabien",
+    "religion": "christian"
+  }
+},
+{
+  "type": "way",
+  "id": 249883909,
+  "center": {
+    "lat": 43.3245294,
+    "lon": 1.4350500
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Barthélemy",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2013",
+    "wikidata": "Q38430893"
+  }
+},
+{
+  "type": "way",
+  "id": 250077451,
+  "center": {
+    "lat": 43.3372246,
+    "lon": 1.4325120
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "denomination": "catholic",
+    "heritage": "3",
+    "heritage:operator": "mhs",
+    "mhs:inscription_date": "1971-10-20",
+    "name": "Église Saint-Jean et Saint-Blaise",
+    "ref:mhs": "PA00094432",
+    "religion": "christian",
+    "source": "data.gouv.fr:Ministère de la Culture - 08/2011",
+    "source:heritage": "data.gouv.fr:Ministère de la Culture - 04/2015",
+    "wikidata": "Q22938427"
+  }
+},
+{
+  "type": "way",
+  "id": 292593752,
+  "center": {
+    "lat": 43.1818764,
+    "lon": 1.3113176
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Martin",
+    "religion": "christian",
+    "source:name": "clochers.org",
+    "wikidata": "Q29549154"
+  }
+},
+{
+  "type": "way",
+  "id": 313746349,
+  "center": {
+    "lat": 43.2331575,
+    "lon": 1.5762635
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "temple",
+    "denomination": "protestant - evangelisch",
+    "name": "Temple protestant",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2014",
+    "wikidata": "Q60427844"
+  }
+},
+{
+  "type": "way",
+  "id": 313746743,
+  "center": {
+    "lat": 43.2571190,
+    "lon": 1.5873070
+  },
+  "tags": {
+    "man_made": "water_tower",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2014"
+  }
+},
+{
+  "type": "way",
+  "id": 313751626,
+  "center": {
+    "lat": 43.2296385,
+    "lon": 1.5780310
+  },
+  "tags": {
+    "height": "17.5",
+    "man_made": "water_tower",
+    "ref:FR:ANFR": "278951",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2014"
+  }
+},
+{
+  "type": "way",
+  "id": 316541578,
+  "center": {
+    "lat": 43.1509277,
+    "lon": 1.3928385
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Jean",
+    "religion": "christian",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "way",
+  "id": 320959250,
+  "center": {
+    "lat": 43.1853749,
+    "lon": 1.6017869
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Sainte-Madeleine",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "wikidata": "Q38521823"
+  }
+},
+{
+  "type": "way",
+  "id": 326764899,
+  "center": {
+    "lat": 43.1534948,
+    "lon": 1.5888915
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Pierre-aux-Liens",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "wikidata": "Q41745569"
+  }
+},
+{
+  "type": "way",
+  "id": 327034651,
+  "center": {
+    "lat": 43.2456440,
+    "lon": 1.7164855
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "denomination": "catholic",
+    "heritage": "3",
+    "heritage:operator": "mhs",
+    "mhs:inscription_date": "1948-11-29",
+    "name": "Église paroissiale de l'Assomption de la Sainte-Vierge",
+    "ref:mhs": "PA00102771",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "source:heritage": "data.gouv.fr:Ministère de la Culture - 04/2015",
+    "wikidata": "Q3585659",
+    "wikipedia": "fr:Église de l'Assomption-de-Notre-Dame de Molandier"
+  }
+},
+{
+  "type": "way",
+  "id": 327038455,
+  "center": {
+    "lat": 43.1964329,
+    "lon": 1.7477772
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "chapel",
+    "denomination": "catholic",
+    "name": "Chapelle du Cimetière",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "source:name": "clochers.org"
+  }
+},
+{
+  "type": "way",
+  "id": 328995930,
+  "center": {
+    "lat": 43.1544930,
+    "lon": 1.6376050
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Blaise",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "wikidata": "Q29549268"
+  }
+},
+{
+  "type": "way",
+  "id": 330093017,
+  "center": {
+    "lat": 43.1696370,
+    "lon": 1.4964636
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "heritage": "3",
+    "heritage:operator": "mhs",
+    "mhs:inscription_date": "2015-10-14",
+    "name": "Église Saint-Anastase",
+    "ref:mhs": "PA09000031",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "source:heritage": "Ministère de la Culture - 2026-09",
+    "wikidata": "Q29549223"
+  }
+},
+{
+  "type": "way",
+  "id": 330253364,
+  "center": {
+    "lat": 43.1531338,
+    "lon": 1.5125620
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Abdon",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "wikidata": "Q29546491"
+  }
+},
+{
+  "type": "way",
+  "id": 334409840,
+  "center": {
+    "lat": 43.1884453,
+    "lon": 1.4998201
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "name": "Église Saint-Étienne",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "wikidata": "Q29546441"
+  }
+},
+{
+  "type": "way",
+  "id": 334409872,
+  "center": {
+    "lat": 43.1883818,
+    "lon": 1.4999156
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015"
+  }
+},
+{
+  "type": "way",
+  "id": 335550874,
+  "center": {
+    "lat": 43.1753329,
+    "lon": 1.5272971
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Michel",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "wikidata": "Q29549255"
+  }
+},
+{
+  "type": "way",
+  "id": 335996851,
+  "center": {
+    "lat": 43.1665460,
+    "lon": 1.5916072
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Pierre",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "wikidata": "Q29546400"
+  }
+},
+{
+  "type": "way",
+  "id": 341138395,
+  "center": {
+    "lat": 43.3047695,
+    "lon": 1.7257854
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Saturnin",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "source:name": "clochers.org",
+    "wikidata": "Q41745951"
+  }
+},
+{
+  "type": "way",
+  "id": 341231815,
+  "center": {
+    "lat": 43.2807311,
+    "lon": 1.7244970
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église de l'Assomption",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "source:name": "clochers.org",
+    "wikidata": "Q41745888"
+  }
+},
+{
+  "type": "way",
+  "id": 349545870,
+  "center": {
+    "lat": 43.2692860,
+    "lon": 1.5126960
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Jean",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "wikidata": "Q29546499"
+  }
+},
+{
+  "type": "way",
+  "id": 351178878,
+  "center": {
+    "lat": 43.2548545,
+    "lon": 1.5317320
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "name": "Église Saint-Eutrope",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "wikidata": "Q29546412"
+  }
+},
+{
+  "type": "way",
+  "id": 368813397,
+  "center": {
+    "lat": 43.2451900,
+    "lon": 1.6726715
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "water_tower",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015"
+  }
+},
+{
+  "type": "way",
+  "id": 368813424,
+  "center": {
+    "lat": 43.2518695,
+    "lon": 1.6773104
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "check_date": "2026-09-17",
+    "denomination": "catholic",
+    "name": "Église Saint-Abdon et Saint-Sennen",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "wikidata": "Q29549152"
+  }
+},
+{
+  "type": "way",
+  "id": 368818135,
+  "center": {
+    "lat": 43.2507760,
+    "lon": 1.6790645
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "temple",
+    "denomination": "protestant",
+    "name": "Temple de Mazères",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "wikidata": "Q60427619"
+  }
+},
+{
+  "type": "way",
+  "id": 369290341,
+  "center": {
+    "lat": 43.1870125,
+    "lon": 1.6438850
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "denomination": "catholic",
+    "name": "Église Saint-Michel",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "wikidata": "Q29537835"
+  }
+},
+{
+  "type": "way",
+  "id": 369347368,
+  "center": {
+    "lat": 43.1751328,
+    "lon": 1.7316485
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Notre-Dame-de-l'Assomption",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "wikidata": "Q29546457"
+  }
+},
+{
+  "type": "way",
+  "id": 369347941,
+  "center": {
+    "lat": 43.1562055,
+    "lon": 1.7179925
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Étienne",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "wikidata": "Q29549251"
+  }
+},
+{
+  "type": "way",
+  "id": 369349171,
+  "center": {
+    "lat": 43.2747232,
+    "lon": 1.5002795
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "denomination": "catholic",
+    "name": "Église Saint-Quirc",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "wikidata": "Q41745651"
+  }
+},
+{
+  "type": "way",
+  "id": 369351125,
+  "center": {
+    "lat": 43.2618515,
+    "lon": 1.5168440
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Martin",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "wikidata": "Q29546474"
+  }
+},
+{
+  "type": "way",
+  "id": 369352135,
+  "center": {
+    "lat": 43.2052815,
+    "lon": 1.5212055
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Raymond",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2015",
+    "wikidata": "Q29546404"
+  }
+},
+{
+  "type": "way",
+  "id": 399231541,
+  "center": {
+    "lat": 43.1660615,
+    "lon": 1.3132685
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Pierre",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2016",
+    "source:name": "clochers.org",
+    "wikidata": "Q29546420"
+  }
+},
+{
+  "type": "way",
+  "id": 408252314,
+  "center": {
+    "lat": 43.2080935,
+    "lon": 1.4908860
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Pierre",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2016",
+    "wikidata": "Q41745598"
+  }
+},
+{
+  "type": "way",
+  "id": 442971109,
+  "center": {
+    "lat": 43.1870136,
+    "lon": 1.4073489
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "chapel",
+    "denomination": "catholic",
+    "heritage": "3",
+    "heritage:operator": "mhs",
+    "image": "File:Chapelle Saint André du Fossat vue de l'est.JPG",
+    "mhs:inscription_date": "1941-04-24",
+    "name": "Chapelle Saint-André",
+    "ref:mhs": "PA00093796",
+    "religion": "christian",
+    "source:heritage": "data.gouv.fr:Ministère de la Culture - 04/2015",
+    "wikidata": "Q22936906"
+  }
+},
+{
+  "type": "way",
+  "id": 442971113,
+  "center": {
+    "lat": 43.1504654,
+    "lon": 1.3937240
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "temple",
+    "denomination": "protestant",
+    "heritage": "3",
+    "heritage:operator": "mhs",
+    "mhs:inscription_date": "1992-09-30",
+    "name": "Temple protestant",
+    "ref:mhs": "PA00093949",
+    "religion": "christian",
+    "source:heritage": "data.gouv.fr:Ministère de la Culture - 04/2015",
+    "wheelchair": "no",
+    "wikidata": "Q22937483",
+    "wikimedia_commons": "File:Carla-Bayle (Ariège), le temple.jpg"
+  }
+},
+{
+  "type": "way",
+  "id": 442971119,
+  "center": {
+    "lat": 43.1746164,
+    "lon": 1.4079154
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "heritage": "3",
+    "heritage:operator": "mhs",
+    "image": "File:Le Fossat (Ariège) église Saint-Barthélémy.jpg",
+    "mhs:inscription_date": "1926-07-13",
+    "name": "Église Saint-Barthélémy",
+    "ref:mhs": "PA00093797",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2018",
+    "source:heritage": "data.gouv.fr:Ministère de la Culture - 04/2015",
+    "wikidata": "Q22936908"
+  }
+},
+{
+  "type": "way",
+  "id": 442971120,
+  "center": {
+    "lat": 43.2755048,
+    "lon": 1.3459287
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "check_date": "2025-06-22",
+    "denomination": "catholic",
+    "heritage": "2",
+    "heritage:operator": "mhs",
+    "image": "File:Eglise lezat sur leze.jpg",
+    "mhs:inscription_date": "1986-03-07",
+    "name": "Église Saint-Jean-Baptiste",
+    "ref:mhs": "PA00093807",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2018",
+    "source:heritage": "data.gouv.fr:Ministère de la Culture - 04/2015",
+    "wikidata": "Q3581976",
+    "wikipedia": "fr:Église Saint-Jean-Baptiste de Lézat-sur-Lèze"
+  }
+},
+{
+  "type": "way",
+  "id": 442971126,
+  "center": {
+    "lat": 43.2381207,
+    "lon": 1.3858068
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "roman_catholic",
+    "heritage": "2",
+    "heritage:operator": "mhs",
+    "image": "File:Église de Saint-Ybars.jpg",
+    "mhs:inscription_date": "1907-04-20",
+    "name": "Église Saint-Ybars",
+    "ref:mhs": "PA00093916",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2018",
+    "source:heritage": "data.gouv.fr:Ministère de la Culture - 04/2015",
+    "wikidata": "Q22937252"
+  }
+},
+{
+  "type": "way",
+  "id": 442971127,
+  "center": {
+    "lat": 43.2099380,
+    "lon": 1.3866709
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "heritage": "2",
+    "heritage:operator": "mhs",
+    "image": "File:Église de Sainte-Suzanne (Ariège).JPG",
+    "mhs:inscription_date": "1989-08-28",
+    "name": "Église Sainte-Suzanne",
+    "ref:mhs": "PA00093915",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2021",
+    "source:heritage": "data.gouv.fr:Ministère de la Culture - 04/2015",
+    "wikidata": "Q22937247",
+    "wikipedia": "fr:Église Sainte-Suzanne"
+  }
+},
+{
+  "type": "way",
+  "id": 493357992,
+  "center": {
+    "lat": 43.2767138,
+    "lon": 1.3466822
+  },
+  "tags": {
+    "building": "church",
+    "heritage": "3",
+    "heritage:operator": "mhs",
+    "historic": "building",
+    "image": "File:Lézat-léze; prieuré de l'abbaye IMG 5033.JPG",
+    "inscription": "Ancienne abbaye bénédictine",
+    "mhs:inscription_date": "1988-11-08",
+    "name": "Le Prieuré",
+    "ref:mhs": "PA00093805",
+    "source:heritage": "data.gouv.fr:Ministère de la Culture - 04/2015",
+    "wikidata": "Q22936921"
+  }
+},
+{
+  "type": "way",
+  "id": 550729526,
+  "center": {
+    "lat": 43.1567547,
+    "lon": 1.5473146
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "name": "Église Saint-Amans",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2018",
+    "wikidata": "Q29549199"
+  }
+},
+{
+  "type": "way",
+  "id": 553617909,
+  "center": {
+    "lat": 43.2097538,
+    "lon": 1.4464433
+  },
+  "tags": {
+    "building": "church",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2017"
+  }
+},
+{
+  "type": "way",
+  "id": 553617939,
+  "center": {
+    "lat": 43.2029097,
+    "lon": 1.4332681
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "heritage": "2",
+    "heritage:operator": "mhs",
+    "image": "File:Villeneuve-du-Latou église st-Martin-1.jpg",
+    "mhs:inscription_date": "1932-04-09",
+    "name": "Église Saint-Martin",
+    "ref:mhs": "PA00093941",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2017",
+    "source:heritage": "data.gouv.fr:Ministère de la Culture - 04/2015",
+    "wikidata": "Q22937451"
+  }
+},
+{
+  "type": "way",
+  "id": 573529427,
+  "center": {
+    "lat": 43.1842729,
+    "lon": 1.3401421
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "denomination": "catholic",
+    "name": "Église Saint-Sulpice",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2017",
+    "wikidata": "Q29549237"
+  }
+},
+{
+  "type": "way",
+  "id": 601212101,
+  "center": {
+    "lat": 43.2063443,
+    "lon": 1.4576009
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "denomination": "catholic",
+    "name": "Église Notre-Dame-de-l'Assomption",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2018",
+    "wikidata": "Q38389805"
+  }
+},
+{
+  "type": "way",
+  "id": 601232446,
+  "center": {
+    "lat": 43.2405150,
+    "lon": 1.3889292
+  },
+  "tags": {
+    "man_made": "water_tower",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2018"
+  }
+},
+{
+  "type": "way",
+  "id": 601386873,
+  "center": {
+    "lat": 43.1672591,
+    "lon": 1.4547721
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "denomination": "catholic",
+    "name": "Église de la Nativité-de-la-Vierge-Marie",
+    "religion": "christian",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2018",
+    "wikidata": "Q38373280"
+  }
+},
+{
+  "type": "way",
+  "id": 601399437,
+  "center": {
+    "lat": 43.2786956,
+    "lon": 1.3383887
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "denomination": "catholic",
+    "description": "Saint Antoine est le plus connu des saints vénérés à Lézat et vénéré pour la guérison du zona, maladies de peau ...",
+    "name": "Ermitage Saint-Antoine",
+    "religion": "christian",
+    "service_times": "Closed",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2018",
+    "wikidata": "Q60365102"
+  }
+},
+{
+  "type": "way",
+  "id": 1033813936,
+  "center": {
+    "lat": 43.3300334,
+    "lon": 1.3164617
+  },
+  "tags": {
+    "capacity": "180",
+    "content": "water",
+    "emergency": "water_tank",
+    "man_made": "storage_tank",
+    "material": "plastic",
+    "water_tank:volume": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 1033813937,
+  "center": {
+    "lat": 43.3247115,
+    "lon": 1.3205058
+  },
+  "tags": {
+    "capacity": "120",
+    "content": "water",
+    "emergency": "water_tank",
+    "man_made": "storage_tank",
+    "material": "plastic",
+    "water_tank:volume": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 1033813955,
+  "center": {
+    "lat": 43.3300148,
+    "lon": 1.3288308
+  },
+  "tags": {
+    "capacity": "120",
+    "content": "water",
+    "emergency": "water_tank",
+    "man_made": "storage_tank"
+  }
+},
+{
+  "type": "way",
+  "id": 1092277725,
+  "center": {
+    "lat": 43.2291343,
+    "lon": 1.4421406
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "description": "fontaine sainte procession en Aout",
+    "name": "Fontaine de saint Julien",
+    "religion": "christian"
+  }
+},
+{
+  "type": "way",
+  "id": 1370928789,
+  "center": {
+    "lat": 43.3062295,
+    "lon": 1.3840039
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "water_tower"
+  }
+},
+{
+  "type": "way",
+  "id": 1451373227,
+  "center": {
+    "lat": 43.3383877,
+    "lon": 1.4778516
+  },
+  "tags": {
+    "content": "water",
+    "emergency": "water_tank",
+    "man_made": "storage_tank"
+  }
+},
+{
+  "type": "way",
+  "id": 1475217415,
+  "center": {
+    "lat": 43.2411678,
+    "lon": 1.6379026
+  },
+  "tags": {
+    "content": "water",
+    "emergency": "water_tank",
+    "man_made": "storage_tank"
+  }
+}
+
+  ]
+}
