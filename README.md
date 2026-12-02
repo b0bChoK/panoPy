@@ -19,10 +19,24 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e .
 ```
 
+Pour ajouter l'atelier graphique local :
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[ui]"
+.\.venv\Scripts\python.exe -m panopy ui
+```
+
+Ouvrir **http://127.0.0.1:8501** dans le navigateur. Arrêter avec `Ctrl+C`.
+Le serveur écoute uniquement sur cette machine ; les statistiques d'utilisation
+Streamlit sont désactivées. Le rendu ne nécessite pas de connexion réseau.
+Le port peut être changé avec `ui --port 8502`.
+
 Pour retrouver les versions exactes validées sur Python 3.12.6 :
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -e . -c .\constraints-reference.txt
+# Avec l'interface
+.\.venv\Scripts\python.exe -m pip install -e ".[ui]" -c .\constraints-reference.txt
 ```
 
 `pyproject.toml` est la source unique des dépendances ; `requirements.txt`
@@ -74,8 +88,64 @@ un projet sur une autre machine, copier le projet, les styles et les ressources,
 puis adapter leurs chemins dans le projet source.
 
 **Important :** `--preview` conserve le comportement historique : il **ajoute**
-un aperçu aux exports SVG/PDF/PNG finaux. Le mode « aperçu seul » et l'interface
-interactive appartiennent au chantier 2.
+un aperçu aux exports SVG/PDF/PNG finaux. La commande **`preview`**, sans tirets,
+produit uniquement les PNG légers, sans grain ni export final.
+
+## Atelier local
+
+1. **Réglages** : modifier point de vue, sources, repères, palettes, typographie
+   et mise en page, puis **Appliquer les réglages**. Une configuration invalide
+   affiche une erreur et laisse les derniers réglages valides actifs.
+2. **Aperçu et export** : choisir format/thème et générer un aperçu fidèle.
+   Le mode rapide simplifie uniquement la grille horizontale ; l'export final
+   garde la précision configurée.
+3. Zoomer dans l'image, comparer les dernières variantes côte à côte ou
+   reprendre leurs réglages. L'historique conserve six images/configurations
+   pendant la session du navigateur.
+4. Choisir SVG, PDF et/ou PNG et exporter. Si les réglages appliqués, le couple
+   format/thème ou les données ont changé, un nouvel aperçu est nécessaire.
+   Les fichiers sont écrits dans le dossier configuré et téléchargeables.
+5. **Enregistrer les réglages** sauvegarde une configuration autonome, par
+   défaut `edition.yaml`. Les modifications en mémoire ne modifient jamais
+   automatiquement le projet source ni les styles partagés. Le remplacement
+   d'un YAML existant nécessite une autorisation explicite.
+
+**Données et exploration** propose validation, téléchargements explicites,
+recherche de sommets OSM et sélection d'édifices proches. Les tableaux de repères
+permettent ajout/suppression ; `nudge_deg` ajuste les étiquettes horizontalement.
+Le YAML avancé permet notamment d'ajouter un format ou un thème.
+Le déplacement direct des étiquettes à la souris n'est pas encore implémenté.
+
+### Flux CLI et cache
+
+```powershell
+.\.venv\Scripts\python.exe -m panopy validate
+.\.venv\Scripts\python.exe -m panopy preview --preset 60x20 --theme day
+.\.venv\Scripts\python.exe -m panopy preview --quality fast
+.\.venv\Scripts\python.exe -m panopy export --preset all --theme all --formats svg,pdf,png
+.\.venv\Scripts\python.exe -m panopy discover
+```
+
+Les anciennes options restent acceptées. `--project` et les options de rendu
+peuvent précéder ou suivre `preview`, `export`, `validate`, `discover` ou
+`data fetch`.
+
+Le cache persistant, activé par défaut, conserve les échantillons MNT puis les
+profils, repères et mesures typographiques. Une palette ou un titre ne relance
+pas ces calculs. Les paramètres concernés, le contenu des données/polices,
+les versions des bibliothèques et le code de calcul font partie de ses clés.
+Un changement de grille ou de terrain ne réutilise donc pas de profils périmés.
+
+Il se trouve dans `.panopy\cache` **à côté du YAML du projet**, pas nécessairement
+à la racine du dépôt. `--cache-dir` choisit un autre emplacement ;
+`--no-cache` désactive lecture et écriture. Un cache corrompu déclenche une
+erreur indiquant le fichier à supprimer, sans repli silencieux.
+Les aperçus ont leur propre `*_preview_effective.yaml` et manifeste pour ne pas
+remplacer la traçabilité des exports finaux.
+
+Sur le panorama fourni, les quatre aperçus fidèles ont été vérifiés identiques
+pixel par pixel au chantier 1 : environ **14 s à froid / 8 s avec cache**
+pour les quatre ensemble sur la machine de validation. Ces durées sont indicatives.
 
 ## Organisation
 
@@ -90,7 +160,10 @@ src/panopy/
   render.py       # composition et exports
   engine.py       # orchestration et traçabilité des exports
   data.py         # préparation explicite des tuiles et extraits OSM
-  cli.py          # point d'entrée
+  cache.py        # échantillons MNT et préparation persistants
+  workspace.py    # sauvegarde autonome et duplication de projets
+  cli.py          # commandes et compatibilité historique
+  ui.py           # atelier Streamlit local (option [ui])
 projects/cintegabelle/
   project.yaml    # observateur, données, styles et options d'exécution
   landmarks.yaml  # sommets, secteurs, villes et repères proches
@@ -158,6 +231,8 @@ Le rendu ne fait **aucun appel réseau**. La préparation est une action sépar�
 
 # Rafraîchissement volontaire : peut changer le rendu
 .\.venv\Scripts\python.exe -m panopy --fetch peaks --overwrite-data
+# Forme équivalente avec sous-commandes
+.\.venv\Scripts\python.exe -m panopy data fetch dem
 ```
 
 Les trois anciens scripts PowerShell sont remplacés par ces commandes ; leurs
@@ -186,29 +261,32 @@ la correction des données, pas d'un nouveau réglage artistique.
 ## Créer un autre point de vue
 
 ```powershell
-Copy-Item -Recurse .\projects\cintegabelle .\projects\nouvelle-vue
+.\.venv\Scripts\python.exe -m panopy init .\projects\nouvelle-vue\project.yaml `
+  --from-project .\projects\cintegabelle\project.yaml --empty-landmarks
 ```
 
 1. Adapter `observer` : coordonnées, altitude de l'oeil et champ.
 2. Adapter les rectangles OSM, les chemins de données et `data.user_agent`.
 3. Changer le titre, `output_base` et éventuellement `execution.outdir`.
-4. Remplacer les repères et secteurs de `landmarks.yaml`, ou commencer avec des
-   listes vides et `nudge_deg: {}`. Ajuster les strates à la portée souhaitée.
-5. Supprimer les **copies** des anciens extraits OSM, ou les rafraîchir avec
-   `--overwrite-data` pour ne pas réutiliser les données de Cintegabelle.
+4. Ajouter les repères et secteurs, initialement vides. Ajuster les strates
+   à la portée souhaitée.
+5. Les chemins OSM sont distincts grâce à `--empty-landmarks`. Les ressources
+   MNT et polices restent partagées, sans copie des gros fichiers.
 6. Préparer, valider, explorer puis générer :
 
 ```powershell
 $projet = ".\projects\nouvelle-vue\project.yaml"
-.\.venv\Scripts\python.exe -m panopy --project $projet --fetch all
-.\.venv\Scripts\python.exe -m panopy --project $projet --validate
-.\.venv\Scripts\python.exe -m panopy --project $projet --discover
-.\.venv\Scripts\python.exe -m panopy --project $projet --preview
+.\.venv\Scripts\python.exe -m panopy data fetch all --project $projet
+.\.venv\Scripts\python.exe -m panopy validate --project $projet
+.\.venv\Scripts\python.exe -m panopy discover --project $projet
+.\.venv\Scripts\python.exe -m panopy ui --project $projet
 ```
 
-La duplication à ce niveau conserve les références relatives aux styles
-communs. Copier aussi un thème avant de le personnaliser uniquement pour ce
-nouveau projet.
+La copie est un YAML autonome intégrant les valeurs des styles, avec chemins
+relatifs quand possible et dossier de sortie distinct. Sa personnalisation ne
+modifie pas Cintegabelle. Sans `--empty-landmarks`, `init` crée une variante
+conservant les repères et sources OSM. Aucun fichier existant n'est écrasé sans
+`--force`.
 
 ## Vérification et historique
 
@@ -219,12 +297,16 @@ git log --oneline
 ```
 
 Le tag Git local **`baseline-v14`** conserve toutes les anciennes versions,
-les scripts auxiliaires et la documentation initiale. Il n'y a pas de dépôt
-distant configuré par cette migration.
+les scripts auxiliaires et la documentation initiale. **`chantier-1`** conserve
+le moteur refactoré ; **`chantier-2`** ajoute CLI, cache et atelier local.
+Il n'y a pas de dépôt distant configuré par cette migration.
+Git protège sources/configurations, pas les gros fichiers ignorés : prévoir
+une sauvegarde séparée des ressources et exports.
 
 Les références visuelles locales sont conservées dans `.panopy/reference`,
 et la comparaison de migration dans `.panopy/migration`. Les sorties de
 validation avec le terrain complété sont dans `out/chantier1`.
+Les tests d'interface sont exécutés si l'option `[ui]` est installée.
 
 ## Impression et crédits
 

@@ -1,3 +1,6 @@
+from contextlib import redirect_stdout
+from io import StringIO
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -70,6 +73,3 @@ class EngineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-from contextlib import redirect_stdout
-from io import StringIO
-import json

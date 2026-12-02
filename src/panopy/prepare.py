@@ -27,7 +27,7 @@ class Entry:
     len_cm: float = 0.0
     hidden: bool = False
 
-def discover(project: Project, geo: Geometry):
+def discover_rows(project: Project, geo: Geometry) -> list[dict]:
     OBS = project.observer.model_dump()
     P = dict(near_file=str(project.data.near_file))
     near = load_osm(P["near_file"])
@@ -45,13 +45,23 @@ def discover(project: Project, geo: Geometry):
         if az0 <= az <= az1 and d <= 15_000:
             rows.append((az, d, e, "château d'eau" if is_water else "église/chapelle"))
     if not rows:
+        return []
+    grounds = geo.terrain.elevations([(e["lat"], e["lon"]) for _, _, e, _ in rows])
+    return [dict(osm_id=e["key"], kind=kind, name=e["tags"].get("name", "(sans nom)"),
+                 lat=e["lat"], lon=e["lon"], az_deg=az, distance_m=d, ground_m=float(g),
+                 angle_deg=geo.elevation_angle_deg(g, d))
+            for (az, d, e, kind), g in sorted(zip(rows, grounds), key=lambda x: x[0][0])]
+
+
+def discover(project: Project, geo: Geometry):
+    rows = discover_rows(project, geo)
+    if not rows:
         print("Rien trouvé dans le champ de vue (< 15 km).")
         return
-    grounds = geo.terrain.elevations([(e["lat"], e["lon"]) for _, _, e, _ in rows])
     print(f"{'osm_id':16s} {'type':16s} {'nom':36s} {'az':>7s} {'dist':>7s} {'sol':>6s} {'angle (sol)':>11s}")
-    for (az, d, e, kind), g in sorted(zip(rows, grounds), key=lambda x: x[0][0]):
-        print(f"{e['key']:16s} {kind:16s} {e['tags'].get('name', '(sans nom)')[:36]:36s} "
-              f"{az:6.1f}° {d / 1000:5.1f}km {g:5.0f}m {geo.elevation_angle_deg(g, d):10.2f}°")
+    for e in rows:
+        print(f"{e['osm_id']:16s} {e['kind']:16s} {e['name'][:36]:36s} "
+              f"{e['az_deg']:6.1f}° {e['distance_m'] / 1000:5.1f}km {e['ground_m']:5.0f}m {e['angle_deg']:10.2f}°")
     print("\nCopier l'osm_id voulu dans landmarks.yaml, section near.")
 
 def prepare(project: Project, P, geo: Geometry):

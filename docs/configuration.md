@@ -35,8 +35,15 @@ Priorites :
    `--cartouche` et `--silhouette` ont le dernier mot sur le theme.
 
 Une option CLI absente ne remplace jamais une valeur configuree.
-Exception de chemin volontaire : `--outdir` est relatif au repertoire courant,
-comme dans la version historique.
+Exceptions de chemin volontaires : `--outdir` et `--cache-dir` sont relatifs au
+repertoire courant lorsqu'ils sont fournis en CLI.
+
+Les projets autonomes (`kind: resolved`) integrent directement les valeurs des
+styles et des reperes. `init` et les sauvegardes de l'interface utilisent ce
+format pour ne pas modifier les styles partages. Les chemins y sont relatifs
+au YAML quand possible ; un chemin sur un autre disque Windows reste absolu.
+Les ressources ne sont pas incorporees : les copier separement pour deplacer
+le projet vers une autre machine.
 
 ## 2. Observateur
 
@@ -237,6 +244,22 @@ sans grain.
 `preview`, `preview_dpi`, `no_grain` et, facultativement, `cartouche`,
 `silhouette`, `visibility`.
 
+Parametres du flux de travail (les anciennes configurations restent valides) :
+
+| Champ | Defaut et role |
+|---|---|
+| `mode` | `export` : fichiers finaux ; `preview` : PNG d'apercu uniquement. |
+| `preview_quality` | `faithful` : grille originale ; `fast` : pas horizontal au moins 0.25 degre si le champ le permet. Sans effet sur l'export final. |
+| `formats` | `[svg, pdf, png]` : types d'exports finaux, distincts des noms de formats de poster dans `presets`. |
+| `use_cache` | `true` : cache persistant des calculs. |
+| `cache_dir` | `null` : `.panopy/cache` a cote du YAML du projet. Sinon chemin relatif au YAML. |
+
+`preview: true` ajoute toujours un apercu aux exports finaux. Ce n'est pas
+equivalent a `mode: preview`. La CLI `preview` force ce dernier mode ;
+`export` force le mode final, sans changer les reglages artistiques.
+`--formats png` ne genere ni SVG ni PDF. `--preset all` et `--theme all`
+selectionnent tous les noms declares dans le projet.
+
 Chaque couple format/theme exporte son `*_effective.yaml` autonome et son
 `*_manifest.json` : versions Python/dependances et empreintes SHA-256 des donnees,
 polices, modules du moteur et fichiers generes. Les donnees et les polices ne
@@ -247,3 +270,43 @@ anciennes donnees automatiquement.
 Si un verrou Windows empeche une ecriture, les tentatives et l'eventuel nom
 horodate sont affiches. Le manifeste enregistre les chemins effectivement ecrits.
 Un dossier de sortie hors OneDrive est recommande.
+
+Le mode apercu ecrit `*_preview_effective.yaml` et `*_preview_manifest.json`.
+En mode rapide, le YAML effectif trace la grille simplifiee reellement utilisee.
+Pour l'export precis, repartir du projet source : le snapshot rapide contient
+volontairement ce pas grossier.
+
+## 9. Cache et interface locale
+
+Le cache comporte deux niveaux :
+
+- `samples/*.npz` : elevations exactes aux coordonnees demandees, avec empreintes
+  du contenu des tuiles et de l'implementation du lecteur ;
+- `preparation/*.npz` : profils lisses, reperes et mesures des etiquettes,
+  dependants de l'observateur, de la grille, des reglages de preparation,
+  des reperes, d'OSM, des polices choisies et du code.
+
+Les versions pertinentes de NumPy/SciPy/Rasterio/Matplotlib sont prises en compte.
+Changer le titre, une couleur ou la lumiere reutilise la preparation ; changer
+une mesure typographique ou le lissage la recalcule en reutilisant les
+echantillons MNT quand leurs coordonnees restent identiques. Les fichiers sont
+compresses et lus sans pickle. Les ecritures du cache sont atomiques.
+Le cache peut grossir avec les variantes ; il est regenerable et non versionne.
+Fermer les rendus avant de supprimer ses fichiers.
+
+`--no-cache` permet une verification sans lire/ecrire ce cache. Une erreur de
+lecture indique precisement le fichier a supprimer ; aucune donnee de terrain
+n'est inventee pour masquer un probleme.
+
+Dans l'interface, **Appliquer** valide les champs et met a jour la configuration
+en memoire ; **Enregistrer** ecrit un YAML. Generer un apercu ne sauvegarde pas
+les modifications dans le projet source, mais ecrit l'image et sa provenance.
+Les variantes de comparaison restent en memoire pendant la session ; sauvegarder
+les configurations a conserver. Seuls les reglages appliques sont rendus :
+penser a appliquer les modifications d'un formulaire avant l'apercu.
+
+L'export porte sur le couple format/theme selectionne. Il est bloque si aucun
+apercu correspondant aux reglages et donnees actuels n'existe. Un apercu rapide
+est clairement signale et ne diminue pas la precision de l'export final.
+Les boutons de preparation des donnees sont les seules actions reseau de
+l'application ; aucun fond de carte distant n'est charge.

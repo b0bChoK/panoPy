@@ -18,6 +18,9 @@ dependencies = [
     "pydantic>=2.7,<3",
 ]
 
+[project.optional-dependencies]
+ui = ["streamlit>=1.50,<2", "pandas>=2,<4"]
+
 [project.scripts]
 panopy = "panopy.cli:main"
 

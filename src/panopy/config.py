@@ -295,11 +295,18 @@ class Execution(Model):
     cartouche: Literal["on", "off"] | None = None
     silhouette: Literal["on", "off"] | None = None
     visibility: Literal["silhouette", "layers"] | None = None
+    mode: Literal["export", "preview"] = "export"
+    preview_quality: Literal["faithful", "fast"] = "faithful"
+    formats: Annotated[list[Literal["svg", "pdf", "png"]], Field(min_length=1)] = ["svg", "pdf", "png"]
+    use_cache: StrictBool = True
+    cache_dir: Path | None = None
 
     @model_validator(mode="after")
     def check_selections(self):
         if len(set(self.presets)) != len(self.presets) or len(set(self.themes)) != len(self.themes):
             raise ValueError("formats ou themes dupliques")
+        if len(set(self.formats)) != len(self.formats):
+            raise ValueError("formats d'export dupliques")
         return self
 
 
@@ -402,12 +409,17 @@ def load_project(path: Path) -> Project:
             formats={k: Format.model_validate(read_yaml(_resolve(base, p))) for k, p in spec.styles.formats.items()},
             themes={k: Theme.model_validate(read_yaml(_resolve(base, p))) for k, p in spec.styles.themes.items()},
         )
-    base = path.parent
+    return resolve_paths(project, path.parent)
+
+
+def resolve_paths(project: Project, base: Path) -> Project:
     data = project.data.model_dump()
     for key in ("dem_dir", "fonts_dir", "peaks_file", "near_file"):
         data[key] = _resolve(base, data[key])
     execution = project.execution.model_dump()
     execution["outdir"] = _resolve(base, execution["outdir"])
+    if execution["cache_dir"] is not None:
+        execution["cache_dir"] = _resolve(base, execution["cache_dir"])
     return Project.model_validate({
         **project.model_dump(), "data": data, "execution": execution,
     })

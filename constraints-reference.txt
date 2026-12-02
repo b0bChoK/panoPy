@@ -1,5 +1,6 @@
 # Environnement valide sur Windows / Python 3.12.6.
 # Installation reproductible : python -m pip install -e . -c constraints-reference.txt
+# Interface facultative : python -m pip install -e ".[ui]" -c constraints-reference.txt
 affine==3.0.1
 annotated-types==0.8.0
 attrs==26.1.0
@@ -27,3 +28,26 @@ typing-inspection==0.4.5
 typing_extensions==4.16.0
 tzdata==2026.6
 urllib3==2.8.0
+
+# Dependances facultatives de l'interface, sans effet sur l'installation de base.
+altair==6.3.0
+anyio==4.16.0
+h11==0.16.0
+itsdangerous==2.2.0
+Jinja2==3.1.6
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+MarkupSafe==3.0.4
+narwhals==2.30.0
+pandas==3.1.2
+protobuf==7.36.2
+pyarrow==26.0.1
+pydeck==0.9.3
+python-multipart==0.0.34
+referencing==0.37.0
+rpds-py==2026.9.1
+starlette==1.10.0
+streamlit==1.68.0
+uvicorn==0.55.0
+watchdog==7.1.1
+websockets==17.4

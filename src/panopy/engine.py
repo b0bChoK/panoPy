@@ -4,8 +4,11 @@ import hashlib
 import importlib.metadata
 import json
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 import platform
+from threading import RLock
+from time import perf_counter
 
 import matplotlib
 matplotlib.use("Agg")
@@ -14,11 +17,22 @@ import matplotlib.pyplot as plt
 import yaml
 
 from .config import Project
+from .cache import CalculationCache, CachedTerrain, CacheStats, FileHashes
 from .data import validate_data
 from .geometry import Geometry
 from .prepare import discover, prepare
 from .render import render
 from .terrain import LocalTerrain
+
+RENDER_LOCK = RLock()
+
+
+@dataclass
+class RunResult:
+    outputs: list[Path]
+    cache: CacheStats
+    elapsed_s: float
+    project: Project
 
 
 def register_fonts(project: Project) -> None:
@@ -43,22 +57,16 @@ def rendering_context(project: Project):
             plt.close(number)
 
 
-def collect_provenance(project: Project, project_file: Path) -> dict:
+def collect_provenance(project: Project, project_file: Path, hashes: FileHashes | None = None) -> dict:
     inputs = [project.data.peaks_file, project.data.near_file,
               *sorted(project.data.dem_dir.glob("*.tif")), *sorted(project.data.fonts_dir.glob("*.ttf"))]
-    hashes = {}
-    for path in inputs:
-        with path.open("rb") as source:
-            digest = hashlib.sha256()
-            for chunk in iter(lambda: source.read(1024 * 1024), b""):
-                digest.update(chunk)
-        hashes[str(path)] = digest.hexdigest()
+    hashes = hashes or FileHashes()
     return {
         "project_file": str(project_file.resolve()),
         "python": platform.python_version(),
         "packages": {p: importlib.metadata.version(p) for p in
                      ("panopy", "numpy", "scipy", "matplotlib", "rasterio", "requests", "PyYAML", "pydantic")},
-        "inputs_sha256": hashes,
+        "inputs_sha256": hashes.files(inputs),
         "implementation_sha256": {
             path.name: hashlib.sha256(path.read_bytes()).hexdigest()
             for path in sorted(Path(__file__).parent.glob("*.py"))
@@ -68,7 +76,8 @@ def collect_provenance(project: Project, project_file: Path) -> dict:
 
 def write_provenance(project: Project, preset: str, theme: str, provenance: dict, outputs: list[Path]) -> None:
     out = project.execution.outdir
-    base = out / f"{project.poster.output_base}_{preset}_{theme}"
+    suffix = "_preview" if project.execution.mode == "preview" else ""
+    base = out / f"{project.poster.output_base}_{preset}_{theme}{suffix}"
     effective = base.with_name(base.name + "_effective.yaml")
     raw = project.model_dump(mode="json")
     raw["execution"].update(presets=[preset], themes=[theme])
@@ -81,18 +90,54 @@ def write_provenance(project: Project, preset: str, theme: str, provenance: dict
     base.with_name(base.name + "_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
 
-def run(project: Project, project_file: Path, discover_only: bool = False) -> None:
+def preview_project(project: Project) -> Project:
+    if project.execution.mode != "preview" or project.execution.preview_quality != "fast":
+        return project
+    raw = project.model_dump()
+    raw["observer"]["az_step"] = max(project.observer.az_step,
+                                    min(0.25, (project.observer.az_end - project.observer.az_start) / 2))
+    return Project.model_validate(raw)
+
+
+def run(project: Project, project_file: Path, discover_only: bool = False) -> RunResult:
+    with RENDER_LOCK:
+        return _run(project, project_file, discover_only)
+
+
+def _run(project: Project, project_file: Path, discover_only: bool) -> RunResult:
+    start = perf_counter()
+    project = preview_project(project)
+    stats = CacheStats()
     if discover_only:
         with LocalTerrain(project.data.dem_dir) as terrain:
             discover(project, Geometry(project.observer, terrain))
-        return
+        return RunResult([], stats, perf_counter() - start, project)
     validate_data(project)
-    with rendering_context(project), LocalTerrain(project.data.dem_dir) as terrain:
+    hashes = FileHashes()
+    cache = CalculationCache(project.execution.cache_dir or project_file.resolve().parent / ".panopy" / "cache",
+                             project, hashes) if project.execution.use_cache else None
+    outputs = []
+    terrain = CachedTerrain(project.data.dem_dir, cache) if cache else LocalTerrain(project.data.dem_dir)
+    with rendering_context(project), terrain:
         geo = Geometry(project.observer, terrain)
-        provenance = collect_provenance(project, project_file)
+        plt.rcParams["svg.fonttype"] = "path"
+        plt.rcParams["pdf.fonttype"] = 42
+        provenance = collect_provenance(project, project_file, hashes)
         for preset in project.execution.presets:
             params = project.parameters(preset)
-            prepared = prepare(project, params, geo)
+            key = cache.preparation_key(project, params) if cache else None
+            prepared = cache.load_preparation(key) if cache else None
+            if prepared is None:
+                prepared = prepare(project, params, geo)
+                if cache:
+                    cache.store_preparation(key, prepared)
             for theme in project.execution.themes:
-                outputs = render(project, prepared, params, preset, theme)
-                write_provenance(project, preset, theme, provenance, outputs)
+                files = render(project, prepared, params, preset, theme)
+                outputs.extend(files)
+                write_provenance(project, preset, theme, provenance, files)
+    if cache:
+        stats = cache.stats
+        print(f"Cache MNT : {stats.sample_hits} reutilisations, {stats.sample_misses} calculs.")
+    elapsed = perf_counter() - start
+    print(f"Termine en {elapsed:.2f} s.")
+    return RunResult(outputs, stats, elapsed, project)

@@ -338,18 +338,19 @@ def render(project: Project, D, P, preset, theme):
     outdir.mkdir(parents=True, exist_ok=True)
     base = outdir / f"{P['output_base']}_{preset}_{theme}"
     outputs = []
-    for ext in ("svg", "pdf"):
+    for ext in (ext for ext in args.formats if ext != "png" and args.mode == "export"):
         p = save_fig(fig, f"{base}.{ext}", dpi=args.dpi, facecolor=fig.get_facecolor())
         outputs.append(p)
         print(f"Enregistré : {p}")
-    if args.preview:
+    if args.preview or args.mode == "preview":
         p = save_fig(fig, f"{base}_preview.png", dpi=args.preview_dpi, facecolor=fig.get_facecolor())
         outputs.append(p)
         print(f"Enregistré : {p} (sans grain)")
-    if T["grain"] and not args.no_grain:
+    if args.mode == "export" and T["grain"] and not args.no_grain and "png" in args.formats:
         add_grain(fig, T["grain_strength"], T["grain_rgb"], seed=T["grain_seed"])
-    p = save_fig(fig, f"{base}.png", dpi=args.dpi, facecolor=fig.get_facecolor())
-    outputs.append(p)
-    print(f"Enregistré : {p}")
+    if args.mode == "export" and "png" in args.formats:
+        p = save_fig(fig, f"{base}.png", dpi=args.dpi, facecolor=fig.get_facecolor())
+        outputs.append(p)
+        print(f"Enregistré : {p}")
     plt.close(fig)
     return outputs
