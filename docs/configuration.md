@@ -77,8 +77,9 @@ Une grille plus grossiere accelere le calcul mais peut rater des pointes.
 | `fonts_dir` | Dossier des polices TTF. Absence signalee, avec repli sur les polices systeme. |
 | `peaks_file`, `near_file` | Extraits OSM JSON, importables manuellement. |
 | `peaks_bbox`, `near_bbox` | Rectangles Overpass `[sud, ouest, nord, est]`. A adapter pour un nouveau lieu. |
-| `user_agent` | Identification et contact pour les telechargements OSM. Le placeholder bloque les nouveaux appels. |
+| `user_agent` | Identification et contact pour les telechargements et recherches OSM. Le placeholder bloque les nouveaux appels. |
 | `overpass_url` | URL HTTPS de l'interpreteur Overpass, facultative. |
+| `geocoder_url` | URL HTTPS de recherche par nom ; par defaut `https://nominatim.openstreetmap.org/search`. Independant d'Overpass. |
 
 Dans l'atelier, `user_agent` est compose depuis deux champs : nom du
 projet/application et contact. Ces informations identifient les requetes
@@ -88,6 +89,29 @@ Les connexions HTTPS utilisent les certificats du systeme via `truststore`.
 des certificats reste active. La recherche locale fonctionne avec les extraits
 disponibles et signale les fichiers absents ; les fichiers malformes produisent
 toujours une erreur.
+
+La recherche par nom utilise Nominatim pour les sommets, villes, stations et
+sites. Elle est bornee a l'enveloppe du cadrage puis les objets hors secteur
+sont ecartes. Les homonymes sont proposes separement ; pour la station de ski,
+l'orthographe est « Peyragudes ». Les extraits OSM ne contiennent pas tous les
+lieux : l'absence locale n'est pas une erreur du geocodeur.
+Respecter les [conditions Nominatim](https://operations.osmfoundation.org/policies/nominatim/) :
+identification, attribution, un appel par seconde maximum, cache et recherches
+individuelles explicites, sans autocompletion ni collecte systematique.
+Les resultats dans le cadrage sont stockes dans `places_cache.json` a cote de
+`near_file`, sans modifier les extraits. Ils rejoignent la base locale.
+Le tableau avance inclut aussi les objets sans nom ; leur nom peut etre
+personnalise au moment de la selection. Les coordonnees et le repere selectionne
+restent dans le projet sauvegarde, independamment du cache.
+
+La proposition de sommets visibles examine tous les sommets locaux dans le
+cadrage, sans telechargement ni plafond de candidats. Les altitudes manquantes
+sont estimees sur le MNT et distinguees de celles d'OSM. La proximite angulaire
+aux sommets selectionnes est indicative ; elle ne mesure pas la largeur reelle
+des textes. Modifier le cadrage ou le terrain demande de relancer l'estimation.
+La carte interactive et le schema de cadrage sont calcules sans MNT.
+Le fond de carte CARTO/OpenStreetMap est facultatif et charge en ligne dans le
+navigateur ; le desactiver hors connexion conserve les contours et reperes.
 
 Les tuiles necessaires sont calculees automatiquement depuis le secteur de vue,
 avec une marge conservative pour les recherches locales de cretes. Elles ne

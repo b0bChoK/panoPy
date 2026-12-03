@@ -299,6 +299,7 @@ class DataSources(Model):
     peaks_bbox: tuple[Number, Number, Number, Number]
     near_bbox: tuple[Number, Number, Number, Number]
     overpass_url: Annotated[str, Field(pattern=r"^https://[^\s]+$")] = "https://overpass-api.de/api/interpreter"
+    geocoder_url: Annotated[str, Field(pattern=r"^https://[^\s]+$")] = "https://nominatim.openstreetmap.org/search"
     user_agent: Text
 
     @model_validator(mode="after")

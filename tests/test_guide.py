@@ -4,12 +4,14 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import requests
 from unittest.mock import patch
 
 from panopy.config import Project, load_project
 from panopy.engine import run
-from panopy.guide import (aligned_details, apply_landmark_rows, contact_agent, contact_parts, duplicate_format, estimate_visibility,
-                          landmark_rows, local_candidates, local_search, reframe, search_online, select_candidate)
+from panopy.guide import (Candidate, aligned_details, apply_landmark_rows, candidate_rows, contact_agent,
+                          contact_parts, duplicate_format, estimate_visibility, landmark_rows, local_candidates,
+                          geocoder_elements, local_search, reframe, search_online, select_candidate, selected_peak_positions)
 from panopy.workspace import save_project
 from tests.test_workflow import small_project
 
@@ -81,9 +83,12 @@ class GuideTests(unittest.TestCase):
             raw = project.model_dump()
             raw["data"]["user_agent"] = "test/1.0 (contact@example.com)"
             project = Project.model_validate(raw)
-            payload = {"elements": [element(7, "Tour locale", 0.49, 0.5, height="20")]}
-            with patch("panopy.guide.Session") as session:
-                session.return_value.__enter__.return_value.post.return_value.json.return_value = payload
+            payload = [dict(osm_type="node", osm_id=7, lat="0.49", lon="0.5", name="Tour locale",
+                            category="man_made", type="water_tower", extratags={"height": "20"})]
+            with patch("panopy.guide.Session") as session, patch("panopy.guide.sleep"):
+                response = session.return_value.__enter__.return_value.get.return_value
+                response.status_code = 200
+                response.json.return_value = payload
                 result = search_online(project, "Tour")
                 self.assertEqual(result[0].osm_id, "node/7")
                 self.assertEqual(result[0].height, 20)
@@ -91,7 +96,8 @@ class GuideTests(unittest.TestCase):
                 updated = select_candidate(project, result[0], "primary")
                 self.assertEqual(updated.landmarks.near[0].lat, result[0].lat)
                 self.assertEqual(updated.landmarks.near[0].h_m, 20)
-                session.return_value.__enter__.return_value.post.assert_called_once()
+                session.return_value.__enter__.return_value.get.assert_called_once()
+                self.assertEqual(local_search(project, "Tour")[0][0].osm_id, "node/7")
 
     def test_removed_summit_is_not_readded_automatically(self):
         with tempfile.TemporaryDirectory() as directory, redirect_stdout(StringIO()):
@@ -120,9 +126,11 @@ class GuideTests(unittest.TestCase):
             raw = small_project(Path(directory)).model_dump()
             raw["data"]["user_agent"] = "test/1.0 (contact@example.com)"
             project = Project.model_validate(raw)
-            with patch("panopy.guide.Session") as session:
-                session.return_value.__enter__.return_value.post.return_value.json.return_value = {"remark": "error"}
-                with self.assertRaisesRegex(ValueError, "invalide|Overpass"):
+            with patch("panopy.guide.Session") as session, patch("panopy.guide.sleep"):
+                response = session.return_value.__enter__.return_value.get.return_value
+                response.status_code = 200
+                response.json.return_value = {"remark": "error"}
+                with self.assertRaisesRegex(ValueError, "invalide|Nominatim"):
                     search_online(project, "lieu")
             with self.assertRaisesRegex(ValueError, "trois"):
                 search_online(project, "ab")
@@ -238,6 +246,122 @@ class GuideTests(unittest.TestCase):
             updated = apply_landmark_rows(project, rows, [])
             self.assertTrue(updated.poster.show_secondary)
             self.assertEqual([point.enabled for point in updated.landmarks.peaks], [True, False])
+
+    def test_online_geocoder_finds_station_and_city_with_bounded_query_and_persistent_cache(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            raw = small_project(base).model_dump()
+            raw["data"]["user_agent"] = "panoPy-test (contact@example.com)"
+            project = Project.model_validate(raw)
+            payload = [
+                dict(osm_type="way", osm_id=42, lat="0.49", lon="0.5", name="Station",
+                     category="leisure", type="winter_sports", extratags={"ele": "120"}),
+                dict(osm_type="node", osm_id=43, lat="0.49", lon="0.501", name="Village",
+                     category="place", type="village"),
+                dict(osm_type="node", osm_id=44, lat="0.51", lon="0.5", name="Hors cadre",
+                     category="place", type="town"),
+            ]
+            with patch("panopy.guide.Session") as session, patch("panopy.guide.sleep"):
+                response = session.return_value.__enter__.return_value.get.return_value
+                response.status_code = 200
+                response.json.return_value = payload
+                points = search_online(project, "Station")
+                self.assertEqual({p.osm_id for p in points}, {"way/42", "node/43"})
+                self.assertEqual(next(p.kind for p in points if p.osm_id == "way/42"), "ski")
+                call = session.return_value.__enter__.return_value.get.call_args
+                self.assertEqual(call.args[0], project.data.geocoder_url)
+                self.assertEqual(call.kwargs["params"]["bounded"], 1)
+                self.assertIn("viewbox", call.kwargs["params"])
+            station = next(p for p in points if p.kind == "ski")
+            selected = select_candidate(project, station, "primary")
+            self.assertEqual(selected.landmarks.fixed[0].tier, "ski")
+            self.assertEqual(selected.landmarks.fixed[0].alt_m, 120)
+            reopened = load_project(save_project(selected, base / "selected.yaml"))
+            self.assertEqual(local_search(reopened, "Village")[0][0].osm_id, "node/43")
+            moved = reframe(project, 90, 20, 2)
+            with self.assertRaisesRegex(ValueError, "hors du cadrage"):
+                select_candidate(moved, station, "primary")
+
+    def test_geocoder_retries_only_transient_failures_and_reports_exhaustion(self):
+        with tempfile.TemporaryDirectory() as directory:
+            raw = small_project(Path(directory)).model_dump()
+            raw["data"]["user_agent"] = "panoPy-test (contact@example.com)"
+            project = Project.model_validate(raw)
+            bad, good = requests.Response(), requests.Response()
+            bad.status_code, good.status_code = 502, 200
+            good._content = b"[]"
+            with patch("panopy.guide.Session") as session, patch("panopy.guide.sleep"):
+                get = session.return_value.__enter__.return_value.get
+                get.side_effect = [bad, good]
+                self.assertEqual(search_online(project, "Test"), [])
+                self.assertEqual(get.call_count, 2)
+                get.reset_mock()
+                get.side_effect = requests.exceptions.ReadTimeout("delai expire")
+                with self.assertRaisesRegex(requests.RequestException, "deux tentatives"):
+                    search_online(project, "Test")
+                self.assertEqual(get.call_count, 2)
+                get.reset_mock()
+                get.side_effect = requests.exceptions.SSLError("certificat")
+                with self.assertRaises(requests.exceptions.SSLError):
+                    search_online(project, "Test")
+                self.assertEqual(get.call_count, 1)
+                get.reset_mock()
+                get.side_effect = [bad, bad]
+                with self.assertRaisesRegex(requests.HTTPError, "HTTP 502"):
+                    search_online(project, "Test")
+                self.assertEqual(get.call_count, 2)
+                get.reset_mock()
+                limited = requests.Response()
+                limited.status_code = 429
+                get.side_effect = [limited]
+                with self.assertRaisesRegex(requests.HTTPError, "HTTP 429"):
+                    search_online(project, "Test")
+                self.assertEqual(get.call_count, 1)
+
+    def test_geocoder_rejects_malformed_names_and_coordinates(self):
+        valid = dict(osm_type="node", osm_id=1, lat="0.49", lon="0.5", name="Village",
+                     category="place", type="village")
+        for change in ({"display_name": 4}, {"name": 4}, {"lat": True}, {"extratags": {"ele": 120}},
+                       {"lon": "invalid"}, {"osm_id": None}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                geocoder_elements([dict(valid, **change)])
+
+    def test_local_database_includes_unnamed_objects_coordinates_and_outside_view(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project = small_project(Path(directory))
+            project.data.near_file.write_text(json.dumps({"elements": [
+                dict(type="way", id=8, center={"lat": 0.49, "lon": 0.5}, tags={"amenity": "place_of_worship"}),
+                dict(type="node", id=9, lat=0.51, lon=0.5, tags={"man_made": "water_tower"}),
+            ]}), encoding="utf-8")
+            self.assertEqual(local_search(project)[0], [])
+            points, _ = local_search(project, include_unnamed=True, within_view=False)
+            self.assertEqual(len(points), 2)
+            self.assertEqual({p.osm_id for p in points if p.in_view}, {"way/8"})
+            point = next(p for p in points if p.in_view)
+            self.assertIn("way/8", point.name)
+            from dataclasses import replace
+            selected = select_candidate(project, replace(point, name="Ma tour locale"), "primary")
+            self.assertEqual(selected.landmarks.near[0].lat, 0.49)
+            reopened = load_project(save_project(selected, Path(directory) / "selection.yaml"))
+            self.assertEqual(reopened.landmarks.near[0].name, "Ma tour locale")
+
+    def test_visibility_examines_more_than_thirty_summits_and_fills_unknown_altitude(self):
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(StringIO()):
+            project = small_project(Path(directory))
+            points = [Candidate(f"node/{i}", f"Pic {i}", "sommet", 0.49, 0.5, None, 0, 180, 1100) for i in range(35)]
+            progress = []
+            result = estimate_visibility(project, points, lambda done, total: progress.append((done, total)))
+            self.assertEqual(len(result), 35)
+            self.assertEqual(progress[-1], (35, 35))
+            self.assertTrue(all(p.altitude is not None and p.altitude_source == "MNT" for p, _ in result))
+            raw = project.model_dump()
+            raw["landmarks"]["peaks"] = [dict(name="Pic 0", tier="primary", altitude_hint_m=None,
+                                              osm_id="node/0", lat=0.49, lon=0.5)]
+            project = Project.model_validate(raw)
+            selected = selected_peak_positions(project, points, [])
+            rows = candidate_rows(result, selected)
+            self.assertEqual(rows[0]["nearest"], "Pic 0")
+            self.assertAlmostEqual(rows[0]["gap"], 0)
 
 
 if __name__ == "__main__":

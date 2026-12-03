@@ -206,6 +206,47 @@ class InterfaceTests(unittest.TestCase):
             self.assertIn("Mon poster", app.session_state["project"].formats)
             self.assertEqual(app.selectbox(key="active_format").value, "Mon poster")
 
+    def test_unnamed_local_object_has_coordinates_and_an_offline_map_action(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            project = small_project(base)
+            project.data.near_file.write_text(json.dumps({"elements": [
+                dict(type="way", id=8, center={"lat": 0.49, "lon": 0.5}, tags={"amenity": "place_of_worship"})
+            ]}), encoding="utf-8")
+            app = self.app(project, base / "project.yaml")
+            app.radio(key="step").set_value("Sommets et lieux").run()
+            frame = app.dataframe[0].value
+            self.assertEqual(frame["lat"].tolist(), [0.49])
+            self.assertEqual(frame["lon"].tolist(), [0.5])
+            self.assertIn("way/8", frame["name"][0])
+            app.button(key="local_map").click().run()
+            self.assertEqual(app.session_state["local_map_point"].osm_id, "way/8")
+            self.assertFalse(app.checkbox(key="local_map_view_basemap").value)
+            self.assertFalse(app.exception, str(app.exception))
+
+    def test_visible_summits_button_examines_entire_catalog_and_shows_altitudes_and_gaps(self):
+        from panopy.guide import select_candidate, local_candidates
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            project = small_project(base)
+            project.data.peaks_file.write_text(json.dumps({"elements": [
+                dict(type="node", id=i, lat=0.49, lon=0.5 + i * 0.00001,
+                     tags={"name": f"Pic {i}", "natural": "peak", "ele": "120"})
+                for i in range(40)
+            ]}), encoding="utf-8")
+            project = select_candidate(project, local_candidates(project)[0], "primary")
+            app = self.app(project, base / "project.yaml")
+            app.radio(key="step").set_value("Sommets et lieux").run()
+            with patch("panopy.guide.estimate_visibility", side_effect=lambda project, points, progress:
+                       [(point, True) for point in points]) as estimate:
+                next(b for b in app.button if b.label == "Proposer des sommets visibles").click().run()
+                self.assertEqual(len(estimate.call_args.args[1]), 40)
+            self.assertFalse(app.exception, str(app.exception))
+            frame = next(d.value for d in app.dataframe if len(d.value) == 40 and "visibility" in d.value
+                         and set(d.value["visibility"]) == {"Visible (estime)"})
+            self.assertEqual(frame["altitude"].tolist(), [120] * 40)
+            self.assertTrue(frame["gap"].notna().all())
+
 
 if __name__ == "__main__":
     unittest.main()

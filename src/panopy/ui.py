@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import argparse
 from contextlib import redirect_stdout
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from io import BytesIO, StringIO
 from pathlib import Path
 from time import monotonic
@@ -18,8 +18,10 @@ from panopy.cache import key_for
 from panopy.config import Project, UniqueLoader, load_project, resolve_paths
 from panopy.data import check_dem, fetch_data, required_tiles, validate_data
 from panopy.engine import RENDER_LOCK, framing_relief, run
-from panopy.guide import (aligned_details, apply_landmark_rows, contact_agent, contact_parts, duplicate_format,
-                          estimate_visibility, landmark_rows, local_search, reframe, search_online, select_candidate)
+from panopy.guide import (Candidate, aligned_details, apply_landmark_rows, candidate_rows, contact_agent,
+                          contact_parts, duplicate_format, estimate_visibility, landmark_rows, local_search,
+                          places_cache, reframe, reproject_candidate, search_online, select_candidate, selected_peak_positions)
+from panopy.mapping import map_deck
 from panopy.preview import relief_image, sector_svg, style_sample
 from panopy.workspace import clone_project, project_yaml, save_project
 
@@ -37,6 +39,7 @@ LABELS = {
     "refraction_k": "Correction de réfraction atmosphérique", "earth_radius_m": "Rayon terrestre (m)",
     "peaks_file": "Fichier des sommets OSM", "near_file": "Fichier des lieux OSM",
     "overpass_url": "Adresse du service OSM",
+    "geocoder_url": "Service de recherche par nom (Nominatim)",
     "accent_layers_km": "Strates dont la crête est accentuée (km)", "accent_fade_deg": "Fondu des accents (°)",
     "near_snap": "Ancrer les lieux proches sur la crête", "smooth_deg": "Lissage horizontal du relief (°)",
     "upsample": "Précision du tracé lissé", "haze_length_km": "Distance d'estompage des plans (km)",
@@ -400,7 +403,7 @@ def open_in_workshop(project: Project, path: Path) -> None:
     st.session_state.history = []
     st.session_state.pop("exports", None)
     st.session_state.pop("guided_candidates", None)
-    for key in ("relief_preview", "search_cache", "live_error"):
+    for key in ("relief_preview", "search_cache", "live_error", "local_catalog", "local_map_point", "result_map_point"):
         st.session_state.pop(key, None)
     st.session_state.pop("selected_format", None)
     st.session_state.pop("selected_theme", None)
@@ -555,7 +558,9 @@ def point_of_view(project: Project) -> None:
     with sketch:
         st.markdown("#### Secteur de vue")
         st.image(sector_svg(project), width="stretch")
-        st.caption("Schéma local, toujours disponible hors ligne. La carte géographique sera ajoutée ultérieurement.")
+        st.caption("Schéma local, toujours disponible hors ligne.")
+    st.markdown("#### Carte du cadrage")
+    map_view(project, "framing_map")
     with st.expander("Préparer les données de relief", expanded=True):
         st.caption(f"Terrain : {project.data.dem_dir}. Aucun fichier OSM requis à cette étape.")
         a, b = st.columns(2)
@@ -633,9 +638,21 @@ def osm_data(project: Project) -> None:
                 st.error(str(exc))
 
 
+def map_view(project: Project, key: str, point: Candidate | None = None) -> None:
+    basemap = st.checkbox("Afficher le fond de carte en ligne", key=key + "_basemap",
+                          help="Charge des cartes CARTO / OpenStreetMap dans le navigateur. Facultatif hors ligne.")
+    try:
+        st.pydeck_chart(map_deck(project, point, basemap=basemap), key=key, height=360)
+    except ERRORS as exc:
+        st.warning(f"Carte indisponible : {exc}. Le schéma de cadrage et les coordonnées restent utilisables.")
+    st.caption("Secteur et repères calculés localement. Si le fond de carte ne charge pas, désactivez-le : "
+               "les contours et coordonnées restent disponibles, sans bloquer l'atelier. "
+               "Fond : © OpenStreetMap contributors, © CARTO.")
+
+
 def online_results(project: Project, query: str):
     cache = st.session_state.get("search_cache", {})
-    key = key_for({"observer": project.observer.model_dump(), "url": project.data.overpass_url, "query": query.casefold()})
+    key = key_for({"observer": project.observer.model_dump(), "url": project.data.geocoder_url, "query": query.casefold()})
     now = monotonic()
     if key in cache and now - cache[key][0] < 600:
         return cache[key][1]
@@ -657,6 +674,7 @@ def search_landmarks(project: Project, query: str, online: bool, enrich: bool = 
         if missing:
             st.warning("Extraits locaux absents : " + ", ".join(missing))
         st.session_state.guided_candidates = [(p, None) for p in local]
+        st.session_state.pop("candidate_visibility_signature", None)
         st.session_state.candidate_message = "Résultats locaux"
         if online and (not local or enrich):
             try:
@@ -664,11 +682,95 @@ def search_landmarks(project: Project, query: str, online: bool, enrich: bool = 
                     remote = online_results(project, query)
                 merged = {p.osm_id: p for p in [*local, *remote]}
                 st.session_state.guided_candidates = [(p, None) for p in merged.values()]
-                st.session_state.candidate_message = "Résultats locaux et OSM en ligne"
+                st.session_state.candidate_message = "Résultats locaux et Nominatim (OSM)"
             except ERRORS as exc:
                 st.error(f"Recherche en ligne impossible ; résultats locaux conservés. {exc}")
     except ERRORS as exc:
         st.error(str(exc))
+
+
+def local_catalog(project: Project) -> tuple[list[Candidate], list[str]]:
+    paths = [project.data.peaks_file, project.data.near_file, places_cache(project)]
+    key = key_for({"observer": project.observer.model_dump(),
+                   "files": [(str(p), p.stat().st_mtime_ns, p.stat().st_size, p.stat().st_ctime_ns)
+                             for p in paths if p.exists()]})
+    previous = st.session_state.get("local_catalog")
+    if not previous or previous["key"] != key:
+        points, missing = local_search(project, include_unnamed=True, within_view=False)
+        st.session_state.local_catalog = {"key": key, "points": points, "missing": missing}
+    previous = st.session_state.local_catalog
+    return previous["points"], previous["missing"]
+
+
+def candidate_table(project: Project, results: list[tuple[Candidate, bool | None]], details: list[dict],
+                    key: str) -> Candidate | None:
+    results = [(reproject_candidate(project, point), visible) for point, visible in results]
+    catalog, _ = local_catalog(project)
+    selected = selected_peak_positions(project, catalog, details)
+    frame = pd.DataFrame(candidate_rows(results, selected))
+    selection = st.dataframe(
+        frame, hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row", key=key,
+        column_order=["name", "kind", "altitude", "distance_km", "gap", "nearest", "lat", "lon",
+                      "visibility", "azimuth", "altitude_source", "in_view", "osm_id"],
+        column_config={"osm_id": "Identifiant OSM", "name": "Nom", "kind": "Type", "altitude": st.column_config.NumberColumn(
+            "Altitude (m)", format="%.0f"), "altitude_source": "Source altitude",
+            "lat": st.column_config.NumberColumn("Latitude", format="%.6f"),
+            "lon": st.column_config.NumberColumn("Longitude", format="%.6f"),
+            "distance_km": st.column_config.NumberColumn("Distance (km)", format="%.1f"),
+            "azimuth": st.column_config.NumberColumn("Direction (°)", format="%.2f"),
+            "in_view": st.column_config.CheckboxColumn("Dans le cadrage"), "visibility": "Visibilité",
+            "nearest": "Sommet sélectionné le plus proche", "gap": st.column_config.NumberColumn(
+                "Écart angulaire (°)", format="%.2f")})
+    st.caption("Sélectionnez une ligne pour l'ajouter ou la voir sur la carte. Un petit écart angulaire "
+               "signale un risque de chevauchement, pas une collision certaine. L'altitude vient d'OSM ou du MNT indiqué.")
+    indices = selection.selection.rows
+    return results[indices[0]][0] if indices else results[0][0] if len(results) == 1 else None
+
+
+def candidate_actions(project: Project, point: Candidate | None, key: str) -> None:
+    if point is None:
+        st.info("Sélectionnez un élément dans le tableau.")
+        return
+    name = st.text_input("Nom à afficher sur le poster", point.name, key=key + "_name_" + point.osm_id)
+    tier = st.radio("Importance du sommet", ["primary", "secondary"], horizontal=True,
+                    format_func=lambda x: "Principal" if x == "primary" else "Secondaire",
+                    key=key + "_tier") if point.kind == "sommet" else "primary"
+    a, b = st.columns(2)
+    if a.button("Ajouter cet élément au poster", key=key + "_add", disabled=not point.in_view):
+        try:
+            replace_project(select_candidate(project, replace(point, name=name), tier),
+                            "Élément ajouté. Les résultats de recherche sont conservés.")
+        except ERRORS as exc:
+            st.error(str(exc))
+    if not point.in_view:
+        st.caption("Cet élément est hors du cadrage : modifiez l'orientation ou la portée pour l'ajouter.")
+    if b.button("Voir l'emplacement sur la carte", key=key + "_map"):
+        st.session_state[key + "_map_point"] = point
+    mapped = st.session_state.get(key + "_map_point")
+    if mapped:
+        st.caption(f"{mapped.name} · latitude {mapped.lat:.6f} · longitude {mapped.lon:.6f}")
+        map_view(project, key + "_map_view", mapped)
+
+
+def local_database(project: Project, details: list[dict]) -> None:
+    with st.expander("Avancé : explorer tous les éléments de la base locale"):
+        points, missing = local_catalog(project)
+        if missing:
+            st.warning("Extraits locaux absents : " + ", ".join(missing))
+        st.caption("Inclut les objets sans nom et les lieux trouvés en ligne puis conservés localement.")
+        query = st.text_input("Filtrer la base locale", key="local_filter")
+        category = st.selectbox("Types à explorer", ["Tous", "Sommets", "Lieux", "Sites et stations"], key="local_kind")
+        in_view = st.checkbox("Limiter la base locale au cadrage actuel", value=True, key="local_in_view")
+        filtered = [p for p in points if query.casefold() in p.name.casefold()
+                    and (not in_view or p.in_view) and
+                    (category == "Tous" or p.kind == "sommet" and category == "Sommets"
+                     or p.kind == "lieu" and category == "Lieux"
+                     or p.kind in ("site", "ski") and category == "Sites et stations")]
+        st.write(f"{len(filtered)} élément(s).")
+        if filtered:
+            key = "local_table_" + key_for([(p.osm_id, p.name) for p in filtered])
+            point = candidate_table(project, [(p, None) for p in filtered], details, key)
+            candidate_actions(project, point, "local")
 
 
 def landmarks_workshop(project: Project) -> None:
@@ -724,7 +826,12 @@ def landmarks_workshop(project: Project) -> None:
                           help="Recherche locale sans distinction d'accents ; les homonymes sont présentés séparément.")
     online = st.checkbox("Autoriser la recherche OSM en ligne si aucun résultat local", key="allow_online")
     st.caption("Hors ligne, laissez cette option décochée. En ligne, le nom recherché, la zone et le contact sont "
-               "transmis au service Overpass. Aucun appel à chaque frappe.")
+               "transmis à Nominatim (OSM). Aucun appel à chaque frappe. "
+               "Données © OpenStreetMap contributors. Une requête par seconde au maximum, résultats mis en cache.")
+    st.caption("[Conditions d'utilisation de Nominatim](https://operations.osmfoundation.org/policies/nominatim/). "
+               "La recherche exhaustive utilise uniquement la base locale, jamais ce service.")
+    st.caption("Pour les noms, utilisez l'orthographe du lieu : « Peyragudes » est la station ; "
+               "« Peyragude » peut désigner un homonyme. Nominatim n'est pas un service d'autocomplétion.")
     a, b, c = st.columns(3)
     if a.button("Rechercher"):
         search_landmarks(project, query, online)
@@ -732,33 +839,35 @@ def landmarks_workshop(project: Project) -> None:
         search_landmarks(project, query, online, enrich=True)
     if c.button("Proposer des sommets visibles"):
         try:
-            points, missing = local_search(project)
+            points, missing = local_catalog(project)
             if missing:
                 st.warning("Extraits locaux absents : " + ", ".join(missing))
-            peaks = [p for p in points if p.kind == "sommet"]
+            peaks = [p for p in points if p.kind == "sommet" and p.in_view]
             peaks.sort(key=lambda p: p.altitude if p.altitude is not None else -float("inf"), reverse=True)
-            with st.spinner("Estimation du relief pour les 30 premiers sommets..."):
-                estimates = estimate_visibility(project, peaks[:30])
+            progress = st.progress(0.0, text=f"Estimation de {len(peaks)} sommets locaux...")
+            with st.spinner("Estimation de tous les sommets locaux du cadrage..."):
+                estimates = estimate_visibility(project, peaks,
+                                                 lambda done, total: progress.progress(done / total,
+                                                                                      text=f"{done} / {total} sommets"))
+            progress.empty()
             st.session_state.guided_candidates = [(p, visible) for p, visible in estimates if visible]
-            st.session_state.candidate_message = "Sommets potentiellement visibles parmi les 30 plus hauts candidats locaux"
+            st.session_state.candidate_visibility_signature = terrain_signature(project)
+            st.session_state.candidate_message = f"Sommets potentiellement visibles parmi les {len(peaks)} sommets locaux examinés"
         except ERRORS as exc:
             st.error(str(exc))
     if "guided_candidates" in st.session_state:
         results = st.session_state.guided_candidates
+        if st.session_state.get("candidate_visibility_signature") not in (None, terrain_signature(project)):
+            st.warning("La visibilité a été estimée pour l'ancien cadrage ou terrain. Relancez la proposition.")
+            results = [(point, None) for point, _ in results]
         st.write(f"{st.session_state.candidate_message} : {len(results)} résultat(s).")
         if results:
-            idx = st.selectbox("Choisir un résultat", range(len(results)), format_func=lambda i:
-                f"{results[i][0].name} · {results[i][0].kind} · {results[i][0].distance_m / 1000:.1f} km · "
-                f"{results[i][0].azimuth:.1f}° · {results[i][0].osm_id}"
-                + (" · visibilité estimée" if results[i][1] else ""))
-            point = results[idx][0]
-            tier = st.radio("Importance du sommet", ["primary", "secondary"], horizontal=True,
-                            format_func=lambda x: "Principal" if x == "primary" else "Secondaire") if point.kind == "sommet" else "primary"
-            if st.button("Ajouter cet élément au poster"):
-                try:
-                    replace_project(select_candidate(project, point, tier), "Élément ajouté. Les résultats de recherche sont conservés.")
-                except ERRORS as exc:
-                    st.error(str(exc))
+            table_key = "results_table_" + key_for([(p.osm_id, p.name) for p, _ in results])
+            point = candidate_table(project, results, details, table_key)
+            candidate_actions(project, point, "result")
+        else:
+            st.info("Aucun résultat dans le cadrage. Vérifiez l'orthographe ou explorez la base locale ci-dessous.")
+    local_database(project, details)
 
 
 def custom_formats(project: Project) -> None:

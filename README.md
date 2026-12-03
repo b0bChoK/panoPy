@@ -101,7 +101,11 @@ le projet fourni à l'interface et peuvent ensuite être modifiés indépendamme
 1. **Point de vue et cadrage** : renseigner coordonnées et altitude de l'œil,
    orienter le regard, régler largeur et portée. Un schéma du secteur orienté
    nord est toujours affiché et actualisé à chaque modification valide, sans
-   réseau ni calcul de terrain. Vérifier/télécharger les tuiles, puis calculer
+   réseau ni calcul de terrain. Une **carte interactive de cadrage** affiche
+   aussi le secteur et les arcs de distance. Son fond CARTO/OpenStreetMap est
+   facultatif : activer **Afficher le fond de carte en ligne** pour le charger.
+   Hors connexion, laisser cette option décochée ; contours, coordonnées et
+   schéma restent disponibles. Vérifier/télécharger les tuiles, puis calculer
    le **relief seul**, sans fichiers OSM. Si la portée change, les strates sont
    adaptées et des accents peuvent être supprimés.
 2. **Sommets et lieux** : préparer les extraits OSM ; renseigner séparément
@@ -118,8 +122,19 @@ le projet fourni à l'interface et peuvent ensuite être modifiés indépendamme
    de compléter les résultats locaux. Les erreurs réseau sont signalées et
    les résultats locaux restent disponibles. Les résultats ne disparaissent
    pas après un ajout. Le bouton de proposition estime la visibilité des
-   jusqu'à **30 candidats locaux**, classés par altitude OSM lorsqu'elle est
-   connue ; ce n'est pas une liste exhaustive. Les calculs utilisent le MNT et restent approximatifs.
+   **tous les sommets de la base locale dans le cadrage**, sans limite de 30,
+   avec une progression. Le tableau indique altitude OSM ou MNT, coordonnées,
+   distance et sommet sélectionné le plus proche en direction. Un petit écart
+   angulaire signale un risque de chevauchement, pas une collision certaine.
+   Les calculs utilisent le MNT et restent approximatifs ; « exhaustive »
+   concerne les extraits locaux, pas tous les sommets du monde.
+   Sur le projet fourni : **6 340 sommets examinés en environ 12 s** sur la
+   machine de validation ; cette durée dépend du terrain et de la portée.
+   La section **Avancé : explorer tous les éléments de la base locale** inclut
+   les objets sans nom, leurs types et coordonnées. Filtrer, sélectionner une
+   ligne, afficher son emplacement sur la carte et personnaliser son nom
+   avant l'ajout. Les objets hors cadrage restent consultables si le filtre
+   correspondant est désactivé, mais ne sont pas ajoutables sans recadrer.
    Une sélection explicite conserve le sommet même si le modèle le juge masqué :
    son trait est alors en pointillés. Les lieux utilisent leur position et, si
    disponible, leur hauteur OSM ; ils peuvent apparaître dans le bandeau.
@@ -157,17 +172,31 @@ signalées ; les styles partagés ne sont pas modifiés.
 
 La rubrique **Avancé** conserve les paramètres détaillés, les tableaux et le
 YAML complet. Les angles traversant le nord et l'antiméridien ne sont pas
-encore pris en charge. La carte et le placement manuel ne sont pas nécessaires
-à ce parcours et ne sont pas implémentés.
+encore pris en charge. La carte aide au cadrage et à la localisation ; les
+positions des étiquettes restent calculées automatiquement.
 
-La recherche locale utilise uniquement les extraits sommets et lieux existants :
-ils ne contiennent pas tous les lieux OSM. La recherche en ligne est déclenchée
+La recherche locale utilise les extraits sommets/lieux existants et les lieux
+déjà trouvés en ligne : ils ne contiennent pas toutes les villes, stations ou
+autres objets OSM. La recherche en ligne est déclenchée
 uniquement par une recherche soumise avec l'autorisation en ligne activée,
 jamais à chaque frappe. Elle transmet le nom et l'enveloppe géographique du
-panorama au service Overpass configuré ; elle demande une identification/contact
-OSM. Les réponses sont gardées dix minutes en mémoire et deux requêtes
-distinctes sont espacées d'au moins cinq secondes. Le résultat sélectionné est conservé dans le projet
-pour rester utilisable hors ligne. Les téléchargements sont également explicites.
+panorama, avec l'identification/contact OSM, au **géocodeur Nominatim** configuré
+par `data.geocoder_url`. Il recherche aussi villes, stations et sites.
+**Overpass reste utilisé pour télécharger les extraits**, pas pour les recherches
+par nom. Pour la station, chercher **Peyragudes** : « Peyragude » peut désigner
+un homonyme situé ailleurs, qui est écarté s'il est hors cadrage.
+
+Respecter les [conditions d'utilisation de Nominatim](https://operations.osmfoundation.org/policies/nominatim/) :
+pas d'autocomplétion ni de recherches systématiques/en masse. Les appels sont
+limités à un par seconde dans le processus, avec deux tentatives au maximum
+pour les erreurs transitoires ; une limitation HTTP 429 n'est pas relancée.
+Dans l'atelier, deux recherches distinctes sont espacées de cinq secondes et les
+réponses gardées dix minutes en mémoire. Les lieux retournés dans le cadrage
+sont conservés dans `places_cache.json`, à côté de `near_file`, pour les retrouver
+localement après redémarrage. Ce cache n'est pas versionné. Le repère sélectionné
+et son nom personnalisé sont sauvegardés dans le projet.
+Un service indisponible reste signalé ; les fonctions locales ne dépendent ni
+du géocodeur ni du fond de carte. Les téléchargements sont également explicites.
 
 ### Connexions HTTPS
 
@@ -187,9 +216,6 @@ explique cette possibilité. Ne pas désactiver la vérification HTTPS.
 ### Évolutions différées
 
 Après cette refonte :
-- carte de cadrage en ligne avec secteur superposé ; facultative et non
-  bloquante hors connexion, le schéma local restant toujours disponible ;
-- recherche de sommets visibles plus exhaustive que les 30 candidats actuels ;
 - bibliothèque de projets et de palettes ;
 - export d'un projet transportable avec ses ressources.
 
@@ -241,6 +267,7 @@ src/panopy/
   workspace.py    # sauvegarde autonome et duplication de projets
   guide.py        # recherche et édition guidée des repères
   network.py      # connexions HTTPS avec certificats du système
+  mapping.py      # carte de cadrage et localisation, fond en ligne facultatif
   preview.py      # secteur local, profils DEM et échantillon de style
   cli.py          # commandes et compatibilité historique
   ui.py           # atelier Streamlit local (option [ui])

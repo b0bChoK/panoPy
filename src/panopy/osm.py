@@ -33,6 +33,17 @@ def load_osm(path):
     return parse_osm(payload, str(p))
 
 
+def save_osm(path: Path, payload: dict) -> None:
+    parse_osm(payload, str(path))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".part")
+    try:
+        temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def parse_osm(payload, source):
     p = source
     out = []

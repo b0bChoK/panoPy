@@ -41,6 +41,26 @@ class Geometry:
         drop = (1.0 - OBS["refraction_k"]) * dist_m**2 / (2.0 * OBS["earth_radius_m"])
         return math.degrees(math.atan2((target_alt_m - drop) - OBS["alt_m"], dist_m))
 
+    def sector_outline(self, distance_m=None):
+        distance = self.observer.max_dist_m if distance_m is None else distance_m
+        angles = np.linspace(self.observer.az_start, self.observer.az_end,
+                             max(2, math.ceil(self.observer.az_end - self.observer.az_start) + 1))
+        origin = (self.observer.lat, self.observer.lon)
+        return [origin, *[self.destination_point(*origin, float(a), distance) for a in angles], origin]
+
+    def view_bounds(self):
+        points = [p for distance in np.linspace(0, self.observer.max_dist_m, 33)
+                  for p in self.sector_outline(float(distance))]
+        pad = math.degrees(1000 / self.observer.earth_radius_m)
+        south, north = min(p[0] for p in points) - pad, max(p[0] for p in points) + pad
+        if south <= -89 or north >= 89:
+            raise ValueError("Zone de recherche polaire non prise en charge.")
+        lon_pad = pad / math.cos(math.radians(max(abs(south), abs(north))))
+        west, east = min(p[1] for p in points) - lon_pad, max(p[1] for p in points) + lon_pad
+        if west < -180 or east > 180:
+            raise ValueError("Zone traversant l'antimeridien non prise en charge.")
+        return south, west, north, east
+
     def refine_summit(self, lat0, lon0, alt, radius_m):
         """Point du MNT proche de (lat0, lon0) dont l'altitude colle à alt (alt=None : le plus haut)."""
         step = 30.0
