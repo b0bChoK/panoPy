@@ -4,7 +4,7 @@ import hashlib
 import importlib.metadata
 import json
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 import platform
 from threading import RLock
@@ -33,6 +33,7 @@ class RunResult:
     cache: CacheStats
     elapsed_s: float
     project: Project
+    automatic_peaks: list[str] = field(default_factory=list)
 
 
 def register_fonts(project: Project) -> None:
@@ -117,6 +118,7 @@ def _run(project: Project, project_file: Path, discover_only: bool) -> RunResult
     cache = CalculationCache(project.execution.cache_dir or project_file.resolve().parent / ".panopy" / "cache",
                              project, hashes) if project.execution.use_cache else None
     outputs = []
+    automatic_peaks: list[str] = []
     terrain = CachedTerrain(project.data.dem_dir, cache) if cache else LocalTerrain(project.data.dem_dir)
     with rendering_context(project), terrain:
         geo = Geometry(project.observer, terrain)
@@ -131,6 +133,9 @@ def _run(project: Project, project_file: Path, discover_only: bool) -> RunResult
                 prepared = prepare(project, params, geo)
                 if cache:
                     cache.store_preparation(key, prepared)
+            for entry in prepared["entries"]:
+                if entry.kind == "auto" and entry.name not in automatic_peaks:
+                    automatic_peaks.append(entry.name)
             for theme in project.execution.themes:
                 files = render(project, prepared, params, preset, theme)
                 outputs.extend(files)
@@ -140,4 +145,4 @@ def _run(project: Project, project_file: Path, discover_only: bool) -> RunResult
         print(f"Cache MNT : {stats.sample_hits} reutilisations, {stats.sample_misses} calculs.")
     elapsed = perf_counter() - start
     print(f"Termine en {elapsed:.2f} s.")
-    return RunResult(outputs, stats, elapsed, project)
+    return RunResult(outputs, stats, elapsed, project, automatic_peaks)

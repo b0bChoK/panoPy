@@ -93,28 +93,56 @@ produit uniquement les PNG légers, sans grain ni export final.
 
 ## Atelier local
 
-1. **Réglages** : modifier point de vue, sources, repères, palettes, typographie
-   et mise en page, puis **Appliquer les réglages**. Une configuration invalide
-   affiche une erreur et laisse les derniers réglages valides actifs.
-2. **Aperçu et export** : choisir format/thème et générer un aperçu fidèle.
-   Le mode rapide simplifie uniquement la grille horizontale ; l'export final
-   garde la précision configurée.
-3. Zoomer dans l'image, comparer les dernières variantes côte à côte ou
-   reprendre leurs réglages. L'historique conserve six images/configurations
-   pendant la session du navigateur.
-4. Choisir SVG, PDF et/ou PNG et exporter. Si les réglages appliqués, le couple
+À l'accueil, choisir **Créer un poster** ou **Ouvrir un projet**. La création
+enregistre un nouveau YAML sans écraser un fichier existant et commence avec
+des repères vides et des chemins OSM distincts. Les styles sont copiés depuis
+le projet fourni à l'interface et peuvent ensuite être modifiés indépendamment.
+
+1. **Point de vue** : renseigner coordonnées et altitude de l'œil, exprimée
+   au-dessus du niveau de la mer.
+2. **Cadrage et données** : orienter le regard, régler la largeur et la portée,
+   contrôler les fichiers et, si nécessaire, proposer des zones puis télécharger
+   les données. Un aperçu est accessible depuis cette étape. Si la portée
+   change, les strates sont adaptées et des accents peuvent être supprimés.
+3. **Sommets et lieux** : chercher dans les données locales ou lancer une
+   recherche OSM en ligne, puis choisir un résultat par sa distance, son azimut
+   et son identifiant. Le bouton de proposition estime la visibilité des
+   jusqu'à **30 candidats locaux**, classés par altitude OSM lorsqu'elle est
+   connue ; ce n'est pas une liste exhaustive. Les calculs utilisent le MNT et restent approximatifs.
+   Une sélection explicite conserve le sommet même si le modèle le juge masqué :
+   son trait est alors en pointillés. Les lieux utilisent leur position et, si
+   disponible, leur hauteur OSM ; ils peuvent apparaître dans le bandeau.
+   Les ajouts automatiques historiques peuvent être désactivés ou retirés
+   individuellement après un aperçu ; retirer un sommet sélectionné empêche
+   aussi son ajout automatique.
+4. **Ambiance et texte** : choisir Jour ou Nuit et personnaliser les couleurs,
+   la lumière, le relief et le titre. Chaque thème conserve ses réglages ; le
+   choix d'un autre thème n'écrase pas une personnalisation.
+5. **Aperçu et export** : générer un aperçu fidèle, zoomer et comparer les six
+   dernières variantes en mémoire. Le mode rapide simplifie uniquement la grille
+   horizontale ; l'export final garde la précision configurée.
+   Choisir SVG, PDF et/ou PNG et exporter. Si les réglages appliqués, le couple
    format/thème ou les données ont changé, un nouvel aperçu est nécessaire.
    Les fichiers sont écrits dans le dossier configuré et téléchargeables.
-5. **Enregistrer les réglages** sauvegarde une configuration autonome, par
-   défaut `edition.yaml`. Les modifications en mémoire ne modifient jamais
-   automatiquement le projet source ni les styles partagés. Le remplacement
-   d'un YAML existant nécessite une autorisation explicite.
 
-**Données et exploration** propose validation, téléchargements explicites,
-recherche de sommets OSM et sélection d'édifices proches. Les tableaux de repères
-permettent ajout/suppression ; `nudge_deg` ajuste les étiquettes horizontalement.
-Le YAML avancé permet notamment d'ajouter un format ou un thème.
-Le déplacement direct des étiquettes à la souris n'est pas encore implémenté.
+**Appliquer** chaque formulaire avant de changer d'étape : une configuration
+invalide affiche une erreur et laisse les derniers réglages valides actifs.
+Dans la barre latérale, **Enregistrer les réglages** sauvegarde une configuration
+autonome, par défaut `edition.yaml`. Le remplacement d'un fichier existant
+nécessite une autorisation explicite. Les modifications non enregistrées sont
+signalées ; les styles partagés ne sont pas modifiés.
+
+La rubrique **Avancé** conserve les paramètres détaillés, les tableaux et le
+YAML complet. Les angles traversant le nord et l'antiméridien ne sont pas
+encore pris en charge. La carte et le placement manuel ne sont pas nécessaires
+à ce parcours et ne sont pas implémentés.
+
+La recherche locale utilise uniquement les extraits sommets et lieux existants :
+ils ne contiennent pas tous les lieux OSM. La recherche en ligne est déclenchée
+par son bouton et transmet le nom et l'enveloppe géographique du panorama au
+service Overpass configuré ; elle demande une identification/contact OSM dans
+les réglages de données. Le résultat sélectionné est conservé dans le projet
+pour rester utilisable hors ligne. Les téléchargements sont également explicites.
 
 ### Flux CLI et cache
 

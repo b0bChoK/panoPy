@@ -120,6 +120,16 @@ accepte. Sans indice, le candidat le plus haut est favorise.
 Le recalage sur le MNT cherche le point culminant dans `peak_snap_radius_m`.
 L'altitude affichee reste celle d'OSM lorsqu'elle est connue.
 
+Pour les sommets choisis dans l'atelier, `osm_id`, `lat`, `lon` et `osm_alt_m`
+enregistrent l'objet et les coordonnees precisement selectionnes. Un changement
+de l'extrait OSM ne choisit pas silencieusement un homonyme. `force_display: true`
+maintient une etiquette meme lorsque la politique exclut les sommets masques ;
+le trait reste pointille si le modele le considere masque. Les anciennes
+configurations restent valides et conservent leur resolution par nom.
+`excluded_peaks` contient les noms retires par l'atelier, que le remplissage
+automatique ne doit pas rajouter. Ajouter de nouveau un sommet le retire de
+cette liste.
+
 `nudge_deg` decale manuellement l'etiquette, pas la montagne :
 
 ```yaml
@@ -298,7 +308,7 @@ Fermer les rendus avant de supprimer ses fichiers.
 lecture indique precisement le fichier a supprimer ; aucune donnee de terrain
 n'est inventee pour masquer un probleme.
 
-Dans l'interface, **Appliquer** valide les champs et met a jour la configuration
+Dans l'interface guidee, **Appliquer** valide les champs et met a jour la configuration
 en memoire ; **Enregistrer** ecrit un YAML. Generer un apercu ne sauvegarde pas
 les modifications dans le projet source, mais ecrit l'image et sa provenance.
 Les variantes de comparaison restent en memoire pendant la session ; sauvegarder
@@ -308,5 +318,10 @@ penser a appliquer les modifications d'un formulaire avant l'apercu.
 L'export porte sur le couple format/theme selectionne. Il est bloque si aucun
 apercu correspondant aux reglages et donnees actuels n'existe. Un apercu rapide
 est clairement signale et ne diminue pas la precision de l'export final.
-Les boutons de preparation des donnees sont les seules actions reseau de
-l'application ; aucun fond de carte distant n'est charge.
+Les boutons de preparation des donnees et de recherche OSM en ligne sont les
+seules actions reseau de l'application ; aucun fond de carte distant n'est charge.
+La recherche en ligne envoie le nom et la zone du panorama a Overpass uniquement
+sur demande et conserve les coordonnees du resultat choisi. La recherche locale
+se limite aux deux extraits existants. La proposition de sommets teste jusqu'a
+30 candidats locaux classes par altitude OSM connue ; la visibilite est estimee par echantillonnage
+du MNT et peut manquer des details ou des objets non representes.

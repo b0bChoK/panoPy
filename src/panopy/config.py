@@ -62,6 +62,19 @@ class Peak(Model):
     name: Text
     tier: Literal["primary", "secondary"]
     altitude_hint_m: Number | None
+    osm_id: Annotated[str, Field(pattern=r"^(node|way|relation)/[0-9]+$")] | None = None
+    lat: Annotated[Number, Field(ge=-90, le=90)] | None = None
+    lon: Annotated[Number, Field(ge=-180, le=180)] | None = None
+    osm_alt_m: Number | None = None
+    force_display: StrictBool = False
+
+    @model_validator(mode="after")
+    def check_selected_location(self):
+        if (self.lat is None) != (self.lon is None):
+            raise ValueError("sommet : lat et lon doivent etre fournis ensemble")
+        if self.lat is not None and self.osm_id is None:
+            raise ValueError("sommet : les coordonnees selectionnees requierent un identifiant OSM")
+        return self
 
 
 class FixedPoint(Model):
@@ -95,6 +108,7 @@ class Landmarks(Model):
     fixed: list[FixedPoint]
     near: list[NearPoint]
     nudge_deg: dict[Text, Number]
+    excluded_peaks: list[Text] = []
 
     @model_validator(mode="after")
     def check_names(self):

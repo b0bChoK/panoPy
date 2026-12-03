@@ -29,8 +29,13 @@ def load_osm(path):
     p = Path(path)
     if not p.exists():
         raise FileNotFoundError(f"Donnees OSM absentes : {p}. Preparer les donnees avant le rendu.")
-    out = []
     payload = json.loads(p.read_text(encoding="utf-8-sig"))
+    return parse_osm(payload, str(p))
+
+
+def parse_osm(payload, source):
+    p = source
+    out = []
     if not isinstance(payload, dict) or not isinstance(payload.get("elements"), list):
         raise ValueError(f"{p} : reponse OSM invalide (liste elements absente)")
     if payload.get("remark"):

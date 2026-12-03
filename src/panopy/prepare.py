@@ -67,7 +67,7 @@ def discover(project: Project, geo: Geometry):
 def prepare(project: Project, P, geo: Geometry):
     OBS = project.observer.model_dump()
     STYLE = {k: v.model_dump() for k, v in project.typography.labels.items()}
-    PEAKS = [(p.name, p.tier, p.altitude_hint_m) for p in project.landmarks.peaks]
+    PEAKS = project.landmarks.peaks
     FIXED = [(p.name, p.lat, p.lon, p.alt_m, p.tier) for p in project.landmarks.fixed]
     NEAR_POIS = [p.model_dump(exclude_none=True) for p in project.landmarks.near]
     NUDGE_DEG = project.landmarks.nudge_deg
@@ -149,13 +149,20 @@ def prepare(project: Project, P, geo: Geometry):
     places: list[tuple[float, str, float]] = []
 
     # --- 1. sommets : résolus par nom dans OSM ---
-    for name, tier, hint in PEAKS:
+    for selected in PEAKS:
+        name, tier, hint = selected.name, selected.tier, selected.altitude_hint_m
         if tier == "secondary" and not P["show_secondary"]:
             continue
         kn = _key(name)
         cands = []
-        for p in peaks_osm:
-            if not _same_key(kn, p["nkey"]):
+        pool = peaks_osm
+        if selected.lat is not None:
+            pool = [dict(key=selected.osm_id, name=name, nkey=kn, lat=selected.lat, lon=selected.lon,
+                         ele=selected.osm_alt_m if selected.osm_alt_m is not None else float("nan"))]
+        for p in pool:
+            if selected.osm_id is not None and p["key"] != selected.osm_id:
+                continue
+            if selected.osm_id is None and not _same_key(kn, p["nkey"]):
                 continue
             az, d = geo.bearing_and_distance(p["lat"], p["lon"])
             if az0 - 1.0 <= az <= az1 + 1.0 and d <= OBS["max_dist_m"]:
@@ -209,7 +216,7 @@ def prepare(project: Project, P, geo: Geometry):
             warn = "  ⚠ silhouette plus basse que le sommet attendu" if (s_here < a_exp - 0.10 and not hidden) else ""
             print(f"      ↳ attendu {a_exp:+.2f}° · silhouette ici {s_here:+.2f}° · "
                   f"crête voisine la plus haute {s_pk:+.2f}° à {az_pk - az_use:+.2f}°{warn}")
-        if drop_hidden(hidden, tier):
+        if drop_hidden(hidden, tier) and not selected.force_display:
             continue
         used_keys.add(best["key"])
         entries.append(new_entry(name, tier, az_use, anchor_at(az_use, dist), fmt_alt(alt_label), hidden, dist))
@@ -288,6 +295,8 @@ def prepare(project: Project, P, geo: Geometry):
         for p in peaks_osm:
             dd = math.hypot((p["lat"] - la) * k, (p["lon"] - lo) * k * cs)
             if dd > 1200.0 or p["key"] in used_keys:
+                continue
+            if any(_same_key(_key(name), p["nkey"]) for name in project.landmarks.excluded_peaks):
                 continue
             if not math.isnan(p["ele"]) and abs(p["ele"] - el) > 80:
                 continue
