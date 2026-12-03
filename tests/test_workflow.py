@@ -81,6 +81,44 @@ class WorkflowTests(unittest.TestCase):
             fresh = run(Project.model_validate(raw), base / "project.yaml")
             self.assertEqual(fresh.cache.preparation_hits, 0)
 
+    def test_label_diagnostics_are_replayed_from_cache_without_preparing_again(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            raw = small_project(base).model_dump()
+            raw["execution"]["mode"] = "preview"
+            raw["poster"].update(hidden_policy="drop", show_secondary=False)
+            raw["landmarks"]["peaks"] = [
+                dict(name="Retire", tier="primary", altitude_hint_m=None, lat=0.49, lon=0.5),
+                dict(name="Force", tier="primary", altitude_hint_m=None, lat=0.49, lon=0.5, force_display=True),
+                dict(name="Desactive", tier="primary", altitude_hint_m=None, enabled=False),
+                dict(name="Secondaire", tier="secondary", altitude_hint_m=None),
+            ]
+            project = Project.model_validate(raw)
+            cold, warm, uncached = StringIO(), StringIO(), StringIO()
+            with redirect_stdout(cold), patch("panopy.geometry.Geometry.refine_summit", return_value=(0.49, 0.5, 0, 0)):
+                first = run(project, base / "project.yaml")
+            expected = first.outputs[0].read_bytes()
+            with redirect_stdout(warm), patch("panopy.engine.prepare", side_effect=AssertionError("Preparation en cache")), \
+                    patch.object(LocalTerrain, "_load", side_effect=AssertionError("Pas de lecture MNT")):
+                cached = run(project, base / "project.yaml")
+            self.assertEqual(cached.cache.preparation_hits, 1)
+            self.assertEqual(cached.outputs[0].read_bytes(), expected)
+            self.assertIn("Diagnostics de preparation (repris du cache)", warm.getvalue())
+            raw["execution"]["use_cache"] = False
+            with redirect_stdout(uncached), patch("panopy.geometry.Geometry.refine_summit", return_value=(0.49, 0.5, 0, 0)):
+                run(Project.model_validate(raw), base / "project.yaml")
+            for log in (cold.getvalue(), warm.getvalue(), uncached.getvalue()):
+                self.assertIn("Retire", log)
+                self.assertIn("étiquette retirée : masquée par le relief, politique drop", log)
+                self.assertIn("étiquette conservée en pointillés : affichage forcé", log)
+                self.assertRegex(log, r"Desactive\s+\[non affiché : désactivé dans le projet\]")
+                self.assertRegex(log, r"Secondaire\s+\[non affiché : sommets secondaires désactivés\]")
+                self.assertIn("1 étiquettes", log)
+            with np.load(next((base / "cache" / "preparation").glob("*.npz")), allow_pickle=False) as saved:
+                diagnostics = json.loads(str(saved["metadata"].item()))["diagnostics"]
+            self.assertIn(diagnostics, cold.getvalue())
+            self.assertIn(diagnostics, warm.getvalue())
+
     def test_observer_grid_and_osm_changes_do_not_reuse_stale_preparation(self):
         with tempfile.TemporaryDirectory() as directory, redirect_stdout(StringIO()):
             base = Path(directory)

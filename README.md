@@ -238,6 +238,12 @@ profils, repères et mesures typographiques. Une palette ou un titre ne relance
 pas ces calculs. Les paramètres concernés, le contenu des données/polices,
 les versions des bibliothèques et le code de calcul font partie de ses clés.
 Un changement de grille ou de terrain ne réutilise donc pas de profils périmés.
+Les messages de préparation des étiquettes sont conservés et réaffichés même
+sur un rendu utilisant le cache, dans **Diagnostics du dernier rendu** et en CLI.
+Ils distinguent les repères désactivés, les sommets secondaires masqués, les
+étiquettes retirées par la politique de visibilité et celles conservées en
+pointillés (notamment avec affichage forcé), ainsi que les placements dans le
+bandeau. Les messages issus du cache sont explicitement signalés comme tels.
 
 Il se trouve dans `.panopy\cache` **à côté du YAML du projet**, pas nécessairement
 à la racine du dépôt. `--cache-dir` choisit un autre emplacement ;

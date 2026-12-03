@@ -3,9 +3,10 @@ from __future__ import annotations
 import hashlib
 import importlib.metadata
 import json
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stdout
 from dataclasses import dataclass, field
 from pathlib import Path
+from io import StringIO
 import platform
 from threading import RLock
 from time import perf_counter
@@ -144,7 +145,13 @@ def _run(project: Project, project_file: Path, discover_only: bool) -> RunResult
             key = cache.preparation_key(project, params) if cache else None
             prepared = cache.load_preparation(key) if cache else None
             if prepared is None:
-                prepared = prepare(project, params, geo)
+                diagnostics = StringIO()
+                try:
+                    with redirect_stdout(diagnostics):
+                        prepared = prepare(project, params, geo)
+                finally:
+                    print(diagnostics.getvalue(), end="")
+                prepared["diagnostics"] = diagnostics.getvalue()
                 if cache:
                     cache.store_preparation(key, prepared)
             for entry in prepared["entries"]:

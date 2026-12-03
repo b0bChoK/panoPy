@@ -368,8 +368,7 @@ def previews(project: Project) -> None:
                         st.session_state.selected_format = history[selected]["preset"]
                         st.session_state.selected_theme = history[selected]["theme"]
                         replace_project(Project.model_validate(history[selected]["project"]), "Variante restauree.")
-    with st.expander("Diagnostics du dernier rendu"):
-        st.code(st.session_state.get("last_log", "Aucun rendu pour le moment."), language="text")
+    diagnostics = st.expander("Diagnostics du dernier rendu")
     st.caption("L'export utilise les réglages appliqués, jamais une ancienne image d'aperçu.")
     export_formats = st.multiselect("Fichiers finaux", ["svg", "pdf", "png"], default=project.execution.formats)
     can_export = latest is not None and latest["signature"] == current_signature and bool(export_formats)
@@ -385,6 +384,8 @@ def previews(project: Project) -> None:
             st.session_state.export_signature = current_signature
         except ERRORS as exc:
             st.error(str(exc))
+    with diagnostics:
+        st.code(st.session_state.get("last_log", "Aucun rendu pour le moment."), language="text")
     downloads = st.session_state.get("exports", {}) if st.session_state.get("export_signature") == current_signature else {}
     for name, content in downloads.items():
         st.download_button(f"Télécharger {name}", content, file_name=name, key=f"download_{name}")

@@ -50,6 +50,26 @@ class InterfaceTests(unittest.TestCase):
             app.radio(key="step").set_value("Aperçu et export").run()
             self.assertTrue(app.button(key="export_final").disabled)
 
+    def test_diagnostics_remain_visible_on_cached_preview_and_immediately_after_export(self):
+        from panopy.config import Project
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            raw = small_project(base).model_dump()
+            raw["landmarks"]["peaks"] = [dict(name="Masque volontaire", tier="primary",
+                                              altitude_hint_m=None, enabled=False)]
+            raw["execution"]["formats"] = ["png"]
+            app = self.app(Project.model_validate(raw), base / "project.yaml")
+            app.radio(key="step").set_value("Aperçu et export").run()
+            app.button(key="generate_preview").click().run()
+            app.button(key="generate_preview").click().run()
+            self.assertFalse(app.exception, str(app.exception))
+            self.assertIn("désactivé dans le projet", app.code[0].value)
+            self.assertIn("Cache preparation : reutilise", app.code[0].value)
+            app.button(key="export_final").click().run()
+            self.assertFalse(app.exception, str(app.exception))
+            self.assertEqual(app.code[0].value, app.session_state["last_log"].rstrip("\n"))
+            self.assertIn("désactivé dans le projet", app.code[0].value)
+
     def test_creation_has_distinct_resources_and_does_not_overwrite(self):
         from streamlit.testing.v1 import AppTest
         from panopy.config import load_project

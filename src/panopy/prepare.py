@@ -170,8 +170,10 @@ def prepare(project: Project, P, geo: Geometry):
     for index, selected in enumerate(PEAKS):
         name, tier, hint = selected.name, selected.tier, selected.altitude_hint_m
         if not selected.enabled:
+            print(f"    {name:26s} [non affiché : désactivé dans le projet]")
             continue
         if tier == "secondary" and not P["show_secondary"]:
+            print(f"    {name:26s} [non affiché : sommets secondaires désactivés]")
             continue
         kn = _key(name)
         cands = []
@@ -219,6 +221,7 @@ def prepare(project: Project, P, geo: Geometry):
         la, lo, el, shift = geo.refine_summit(best["lat"], best["lon"], None, P["peak_snap_radius_m"])
         az, dist = geo.bearing_and_distance(la, lo)
         if not (az0 <= az <= az1):
+            print(f"    {name:26s} [non affiché : hors du champ de vue après recalage MNT]")
             continue
         nudge = NUDGE_DEG.get(name, 0.0)
         az_use = az + nudge
@@ -240,13 +243,18 @@ def prepare(project: Project, P, geo: Geometry):
             print(f"      ↳ attendu {a_exp:+.2f}° · silhouette ici {s_here:+.2f}° · "
                   f"crête voisine la plus haute {s_pk:+.2f}° à {az_pk - az_use:+.2f}°{warn}")
         if drop_hidden(hidden, tier) and not selected.force_display:
+            print(f"      ↳ étiquette retirée : masquée par le relief, politique {P['hidden_policy']}")
             continue
+        if hidden:
+            reason = "affichage forcé" if selected.force_display else f"politique {P['hidden_policy']}"
+            print(f"      ↳ étiquette conservée en pointillés : {reason}")
         used_keys.add(best["key"])
         entries.append(new_entry(name, tier, az_use, anchor_at(az_use, dist), fmt_alt(alt_label), hidden, dist))
 
     # --- 2. repères fixes (stations, site, villes) ---
     for index, point in enumerate(FIXED):
         if not point.enabled:
+            print(f"    {point.name:26s} [non affiché : désactivé dans le projet]")
             continue
         name, lat, lon, alt, tier = point.name, point.lat, point.lon, point.alt_m, point.tier
         az, dist = geo.bearing_and_distance(lat, lon)
@@ -269,6 +277,7 @@ def prepare(project: Project, P, geo: Geometry):
     ridge_az: list[float] = []
     for index, point in enumerate(NEAR_POIS):
         if not point.enabled:
+            print(f"    {point.name:26s} [non affiché : désactivé dans le projet]")
             continue
         poi = point.model_dump(exclude_none=True)
         h = float(poi.get("h_m", 0.0))
@@ -297,6 +306,7 @@ def prepare(project: Project, P, geo: Geometry):
         print(f"    {poi['name']:26s} az={az:7.2f}° d={dist / 1000:5.2f} km sol={ground:.0f} m h={h:.0f} m "
               f"repère={anchor:+.2f}° {'→ cadre' if in_frame else '→ bandeau du bas'}{note}{hn}")
         if not (az0 <= az <= az1):
+            print(f"      ↳ étiquette non affichée : hors du champ de vue")
             continue
         if poi.get("ridge"):
             ridge_az.append(az)
@@ -345,7 +355,10 @@ def prepare(project: Project, P, geo: Geometry):
             hidden = is_hidden(el, dist, az)
             print(f"    auto : {best['name']:26s} az={az:7.2f}° d={dist / 1000:5.1f} km ele={alt_label:.0f}")
             if drop_hidden(hidden, "auto"):
+                print(f"      ↳ étiquette automatique retirée : masquée par le relief, politique {P['hidden_policy']}")
                 continue
+            if hidden:
+                print(f"      ↳ étiquette automatique conservée en pointillés : politique {P['hidden_policy']}")
             used_keys.add(best["key"])
             detail(f"auto:{best['key']}", best["name"], best["lat"], best["lon"],
                    float(alt_label), az, dist, hidden, best["key"])

@@ -130,7 +130,9 @@ class CalculationCache:
                     or data["layers"].ndim != 2 or data["layers"].shape[1] != len(data["az_f"])
                     or data["reps"].shape != (data["layers"].shape[0],)
                     or data["spans"].shape != (data["layers"].shape[0], 2)
-                    or set(metadata) != {"serif", "sans", "y_min", "places", "accent_az", "entries", "landmark_details"}
+                    or set(metadata) != {"serif", "sans", "y_min", "places", "accent_az", "entries", "landmark_details",
+                                         "diagnostics"}
+                    or not isinstance(metadata["diagnostics"], str)
                     or not all(np.isfinite(v).all() for v in data.values())):
                 raise ValueError("dimensions ou valeurs invalides")
             data.update(metadata)
@@ -140,10 +142,12 @@ class CalculationCache:
             raise CacheError(f"Cache illisible : {path}. Supprimer ce fichier ou utiliser --no-cache : {exc}") from exc
         self.stats.preparation_hits += 1
         print("Cache preparation : reutilise (profils, reperes et mesures).")
+        print("Diagnostics de preparation (repris du cache) :")
+        print(data["diagnostics"], end="")
         return data
 
     def store_preparation(self, key: str, data: dict) -> None:
-        metadata = {k: data[k] for k in ("serif", "sans", "y_min", "places", "accent_az", "landmark_details")}
+        metadata = {k: data[k] for k in ("serif", "sans", "y_min", "places", "accent_az", "landmark_details", "diagnostics")}
         metadata["entries"] = [asdict(e) for e in data["entries"]]
         self.store(self.path("preparation", key), metadata=np.array(json.dumps(metadata)),
                    **{k: np.asarray(data[k]) for k in ("az_f", "sil", "layers", "reps", "spans")})
