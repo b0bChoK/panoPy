@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 from panopy.config import Project, load_project
 from panopy.engine import run
-from panopy.guide import estimate_visibility, local_candidates, reframe, search_online, select_candidate
+from panopy.guide import (aligned_details, apply_landmark_rows, contact_agent, contact_parts, duplicate_format, estimate_visibility,
+                          landmark_rows, local_candidates, local_search, reframe, search_online, select_candidate)
 from panopy.workspace import save_project
 from tests.test_workflow import small_project
 
@@ -81,7 +82,7 @@ class GuideTests(unittest.TestCase):
             raw["data"]["user_agent"] = "test/1.0 (contact@example.com)"
             project = Project.model_validate(raw)
             payload = {"elements": [element(7, "Tour locale", 0.49, 0.5, height="20")]}
-            with patch("panopy.guide.requests.Session") as session:
+            with patch("panopy.guide.Session") as session:
                 session.return_value.__enter__.return_value.post.return_value.json.return_value = payload
                 result = search_online(project, "Tour")
                 self.assertEqual(result[0].osm_id, "node/7")
@@ -119,12 +120,124 @@ class GuideTests(unittest.TestCase):
             raw = small_project(Path(directory)).model_dump()
             raw["data"]["user_agent"] = "test/1.0 (contact@example.com)"
             project = Project.model_validate(raw)
-            with patch("panopy.guide.requests.Session") as session:
+            with patch("panopy.guide.Session") as session:
                 session.return_value.__enter__.return_value.post.return_value.json.return_value = {"remark": "error"}
                 with self.assertRaisesRegex(ValueError, "invalide|Overpass"):
                     search_online(project, "lieu")
             with self.assertRaisesRegex(ValueError, "trois"):
                 search_online(project, "ab")
+
+    def test_overview_preserves_manual_data_promotes_auto_and_excludes_removals(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project = small_project(Path(directory))
+            raw = project.model_dump()
+            raw["landmarks"]["near"] = [dict(name="Tour", lat=0.49, lon=0.5, h_m=20, ridge=True)]
+            project = Project.model_validate(raw)
+            details = [dict(key="auto:node/7", name="Pic Test", lat=0.49, lon=0.501, altitude=120,
+                            azimuth=180, distance_m=1100, hidden=False, osm_id="node/7")]
+            rows = landmark_rows(project, details)
+            unchanged = apply_landmark_rows(project, rows, details)
+            self.assertEqual(unchanged.landmarks, project.landmarks)
+            rows[1]["importance"] = "Principal"
+            selected = apply_landmark_rows(project, rows, details)
+            self.assertEqual(selected.landmarks.peaks[0].osm_id, "node/7")
+            self.assertEqual(selected.landmarks.peaks[0].tier, "primary")
+            self.assertTrue(selected.landmarks.peaks[0].force_display)
+            self.assertEqual(selected.landmarks.near[0], project.landmarks.near[0])
+            removed = apply_landmark_rows(project, rows[:1], details)
+            self.assertIn("Pic Test", removed.landmarks.excluded_peaks)
+
+    def test_overview_conversion_requires_location_and_can_be_reopened(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            raw = small_project(base).model_dump()
+            raw["landmarks"]["peaks"] = [dict(name="Pic Test", tier="primary", altitude_hint_m=120)]
+            project = Project.model_validate(raw)
+            rows = landmark_rows(project, [])
+            rows[0]["category"] = "Site"
+            with self.assertRaisesRegex(ValueError, "position et son altitude"):
+                apply_landmark_rows(project, rows, [])
+            details = [dict(key="peaks:0", name="Pic Test", lat=0.49, lon=0.5, altitude=120,
+                            azimuth=180, distance_m=1100, hidden=True, osm_id="node/7")]
+            converted = apply_landmark_rows(project, rows, details)
+            self.assertEqual(converted.landmarks.fixed[0].alt_m, 120)
+            self.assertEqual(converted.landmarks.fixed[0].tier, "site")
+            self.assertIn("Pic Test", converted.landmarks.excluded_peaks)
+            restored = load_project(save_project(converted, base / "converted.yaml"))
+            rows = landmark_rows(restored, [])
+            rows[0].update(category="Sommet", importance="Secondaire", enabled=False)
+            summit = apply_landmark_rows(restored, rows, [])
+            self.assertFalse(summit.landmarks.peaks[0].enabled)
+            self.assertEqual(summit.landmarks.peaks[0].lat, 0.49)
+
+    def test_partial_local_search_and_contact_fields(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project = small_project(Path(directory))
+            project.data.peaks_file.write_text(json.dumps({"elements": [
+                element(1, "Pic Test", 0.49, 0.5, natural="peak")
+            ]}), encoding="utf-8")
+            project.data.near_file.unlink()
+            points, missing = local_search(project, "Test")
+            self.assertEqual(points[0].osm_id, "node/1")
+            self.assertEqual(missing, [str(project.data.near_file)])
+            agent = contact_agent("Poster Test", "contact@example.com")
+            self.assertEqual(contact_parts(agent), ("Poster Test", "contact@example.com"))
+            with self.assertRaises(ValueError):
+                contact_agent("Poster Test", "")
+
+    def test_custom_format_keeps_layout_and_rejects_invalid_space(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project = small_project(Path(directory))
+            added = duplicate_format(project, "60x20", "Mon poster", 70, 25)
+            self.assertEqual(added.formats["Mon poster"].poster_cm, (70, 25))
+            self.assertEqual(added.formats["Mon poster"].margins_cm, project.formats["60x20"].margins_cm)
+            self.assertNotIn("Mon poster", project.formats)
+            with self.assertRaises(ValueError):
+                duplicate_format(project, "60x20", "Trop petit", 10, 8)
+            with self.assertRaises(ValueError):
+                duplicate_format(project, "60x20", "60x20", 70, 25)
+
+    def test_overview_metadata_survives_row_removal_without_using_wrong_coordinates(self):
+        with tempfile.TemporaryDirectory() as directory:
+            raw = small_project(Path(directory)).model_dump()
+            raw["poster"]["max_auto"] = 2
+            raw["landmarks"]["peaks"] = [
+                dict(name="A", tier="primary", altitude_hint_m=120),
+                dict(name="B", tier="secondary", altitude_hint_m=130),
+            ]
+            details = [dict(key=f"peaks:{i}", name=name, lat=0.49, lon=lon, altitude=alt,
+                            azimuth=180, distance_m=1100, hidden=False, osm_id=f"node/{i+1}")
+                       for i, (name, lon, alt) in enumerate((("A", 0.5, 120), ("B", 0.501, 130)))]
+            details.append(dict(key="auto:node/7", name="C", lat=0.49, lon=0.502, altitude=140,
+                                azimuth=181, distance_m=1200, hidden=False, osm_id="node/7"))
+            project = Project.model_validate(raw)
+            rows = landmark_rows(project, details)
+            updated = apply_landmark_rows(project, rows[1:], details)
+            rebased = aligned_details(updated, details)
+            self.assertEqual(rebased[0]["key"], "peaks:0")
+            self.assertEqual(rebased[0]["name"], "B")
+            self.assertEqual(rebased[0]["lon"], 0.501)
+            self.assertEqual(rebased[1]["name"], "C")
+            rows = landmark_rows(updated, rebased)
+            rows[0]["category"] = "Site"
+            converted = apply_landmark_rows(updated, rows, rebased)
+            self.assertEqual(converted.landmarks.fixed[0].lon, 0.501)
+
+    def test_overview_reveals_only_the_secondary_summit_chosen_by_user(self):
+        with tempfile.TemporaryDirectory() as directory:
+            raw = small_project(Path(directory)).model_dump()
+            raw["poster"]["show_secondary"] = False
+            raw["landmarks"]["peaks"] = [dict(name=name, tier="secondary", altitude_hint_m=120) for name in ("A", "B")]
+            project = Project.model_validate(raw)
+            rows = landmark_rows(project, [])
+            self.assertEqual([row["enabled"] for row in rows], [False, False])
+            unchanged = apply_landmark_rows(project, rows, [])
+            self.assertEqual(unchanged.landmarks, project.landmarks)
+            self.assertFalse(unchanged.poster.show_secondary)
+            rows[0]["enabled"] = True
+            updated = apply_landmark_rows(project, rows, [])
+            self.assertTrue(updated.poster.show_secondary)
+            self.assertEqual([point.enabled for point in updated.landmarks.peaks], [True, False])
 
 
 if __name__ == "__main__":

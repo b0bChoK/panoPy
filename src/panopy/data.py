@@ -85,7 +85,7 @@ def validate_data(project: Project) -> None:
     near = load_osm(project.data.near_file)
     keys = {p["key"] for p in near}
     for poi in project.landmarks.near:
-        if poi.osm_id is not None and poi.osm_id not in keys:
+        if poi.enabled and poi.osm_id is not None and poi.osm_id not in keys:
             raise ValueError(f"{poi.name} : {poi.osm_id} absent de {project.data.near_file}")
     print(f"Donnees valides : {len(files)} tuiles, {len(peaks)} sommets OSM, {len(near)} objets proches.")
     if not project.data.fonts_dir.is_dir():
@@ -138,13 +138,14 @@ def _download_osm(session: requests.Session, project: Project, kind: str, path: 
 
 
 def fetch_data(project: Project, selection: str, overwrite: bool = False) -> None:
+    from .network import Session
     kinds = ("dem", "peaks", "near") if selection == "all" else (selection,)
     osm_targets = [(kind, project.data.peaks_file if kind == "peaks" else project.data.near_file)
                    for kind in kinds if kind != "dem"]
     if any(overwrite or not path.exists() for _, path in osm_targets):
         if "configurez votre contact" in project.data.user_agent:
             raise ValueError("Renseigner data.user_agent avec un contact avant de telecharger OSM.")
-    with requests.Session() as session:
+    with Session() as session:
         session.headers["User-Agent"] = project.data.user_agent
         downloaded_osm = False
         for kind, path in osm_targets:

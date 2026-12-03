@@ -27,6 +27,16 @@ class Entry:
     len_cm: float = 0.0
     hidden: bool = False
 
+
+def measure_entry(entry: Entry, params: dict, style: dict, families: dict, text_width) -> Entry:
+    scale = params["font_scale"]
+    entry.name_w = text_width(entry.name, families[style["fam"]], style["size"] * scale,
+                              style["weight"], style["style"])
+    entry.alt_w = text_width(entry.sub, families["sans"], style["alt_size"] * scale) if entry.sub else 0.0
+    entry.line_h = style["size"] * scale * 1.25 / 72 * 2.54
+    entry.len_cm = entry.name_w + (params["label_name_alt_gap_cm"] + entry.alt_w if entry.alt_w else 0.0)
+    return entry
+
 def discover_rows(project: Project, geo: Geometry) -> list[dict]:
     OBS = project.observer.model_dump()
     P = dict(near_file=str(project.data.near_file))
@@ -64,25 +74,12 @@ def discover(project: Project, geo: Geometry):
               f"{e['az_deg']:6.1f}° {e['distance_m'] / 1000:5.1f}km {e['ground_m']:5.0f}m {e['angle_deg']:10.2f}°")
     print("\nCopier l'osm_id voulu dans landmarks.yaml, section near.")
 
-def prepare(project: Project, P, geo: Geometry):
+def prepare_terrain(project: Project, P, geo: Geometry):
     OBS = project.observer.model_dump()
-    STYLE = {k: v.model_dump() for k, v in project.typography.labels.items()}
-    PEAKS = project.landmarks.peaks
-    FIXED = [(p.name, p.lat, p.lon, p.alt_m, p.tier) for p in project.landmarks.fixed]
-    NEAR_POIS = [p.model_dump(exclude_none=True) for p in project.landmarks.near]
-    NUDGE_DEG = project.landmarks.nudge_deg
-    serif, sans = pick_font(P["serif"]), pick_font(P["sans"])
-    fam = {"serif": serif, "sans": sans}
-    fs = P["font_scale"]
-    print(f"Polices : serif={serif}, sans={sans}")
-    plt.rcParams["svg.fonttype"] = "path"
-    plt.rcParams["pdf.fonttype"] = 42
-
     az0, az1 = OBS["az_start"], OBS["az_end"]
     azs, ds, ang, elev = geo.compute_angle_matrix()
     az_f = np.linspace(az0, az1, (len(azs) - 1) * P["upsample"] + 1)
-    sigma = P["smooth_deg"] / OBS["az_step"]          # lissage exprimé en échantillons d'azimut
-
+    sigma = P["smooth_deg"] / OBS["az_step"]
     edges = np.array(P["layer_edges_km"], dtype=float) * 1000.0
     layers, reps, spans = [], [], []
     for lo, hi in zip(edges[:-1], edges[1:]):
@@ -95,6 +92,32 @@ def prepare(project: Project, P, geo: Geometry):
     sil = np.max(layers, axis=0)
     y_min = float(sil.min()) - P["valley_pad_deg"]
     print(f"Silhouette : min {sil.min():+.2f}° · max {sil.max():+.2f}° · bas du cadre {y_min:+.2f}°")
+    return dict(az_f=az_f, sil=sil, y_min=y_min, layers=layers, reps=reps, spans=spans), (azs, ds, ang, elev)
+
+
+def prepare(project: Project, P, geo: Geometry):
+    OBS = project.observer.model_dump()
+    STYLE = {k: v.model_dump() for k, v in project.typography.labels.items()}
+    PEAKS = project.landmarks.peaks
+    FIXED = project.landmarks.fixed
+    NEAR_POIS = project.landmarks.near
+    NUDGE_DEG = project.landmarks.nudge_deg
+    serif, sans = pick_font(P["serif"]), pick_font(P["sans"])
+    fam = {"serif": serif, "sans": sans}
+    fs = P["font_scale"]
+    print(f"Polices : serif={serif}, sans={sans}")
+    plt.rcParams["svg.fonttype"] = "path"
+    plt.rcParams["pdf.fonttype"] = 42
+
+    az0, az1 = OBS["az_start"], OBS["az_end"]
+    terrain_data, (azs, ds, ang, elev) = prepare_terrain(project, P, geo)
+    az_f, sil, y_min = (terrain_data[k] for k in ("az_f", "sil", "y_min"))
+    layers, reps, spans = (terrain_data[k] for k in ("layers", "reps", "spans"))
+    landmark_details = []
+
+    def detail(key, name, lat, lon, altitude, az, distance, hidden=None, osm_id=None):
+        landmark_details.append(dict(key=key, name=name, lat=lat, lon=lon, altitude=altitude,
+                                     azimuth=az, distance_m=distance, hidden=hidden, osm_id=osm_id))
 
     def layer_index(dist_m):
         d = dist_m / 1000.0
@@ -133,14 +156,9 @@ def prepare(project: Project, P, geo: Geometry):
         return w / mfig.dpi * 2.54
 
     def new_entry(name, tier, az, anchor, sub=None, hidden=False, dist=0.0):
-        st = STYLE[tier]
         label = f"Ski · {name}" if tier == "ski" else name
         e = Entry(label, sub, tier, az, anchor, dist_m=dist, hidden=hidden)
-        e.name_w = text_w(label, fam[st["fam"]], st["size"] * fs, st["weight"], st["style"])
-        e.alt_w = text_w(sub, sans, st["alt_size"] * fs) if sub else 0.0
-        e.line_h = st["size"] * fs * 1.25 / 72 * 2.54
-        e.len_cm = e.name_w + (P["label_name_alt_gap_cm"] + e.alt_w if e.alt_w else 0.0)
-        return e
+        return measure_entry(e, P, STYLE[tier], fam, text_w)
 
     peaks_osm = load_peaks(P["peaks_file"])
     print(f"OSM : {len(peaks_osm)} sommets nommés dans {P['peaks_file']}")
@@ -149,15 +167,18 @@ def prepare(project: Project, P, geo: Geometry):
     places: list[tuple[float, str, float]] = []
 
     # --- 1. sommets : résolus par nom dans OSM ---
-    for selected in PEAKS:
+    for index, selected in enumerate(PEAKS):
         name, tier, hint = selected.name, selected.tier, selected.altitude_hint_m
+        if not selected.enabled:
+            continue
         if tier == "secondary" and not P["show_secondary"]:
             continue
         kn = _key(name)
         cands = []
         pool = peaks_osm
         if selected.lat is not None:
-            pool = [dict(key=selected.osm_id, name=name, nkey=kn, lat=selected.lat, lon=selected.lon,
+            pool = [dict(key=selected.osm_id or f"coordinates/{selected.lat}/{selected.lon}",
+                         name=name, nkey=kn, lat=selected.lat, lon=selected.lon,
                          ele=selected.osm_alt_m if selected.osm_alt_m is not None else float("nan"))]
         for p in pool:
             if selected.osm_id is not None and p["key"] != selected.osm_id:
@@ -204,6 +225,8 @@ def prepare(project: Project, P, geo: Geometry):
         alt_label = best["ele"] if not math.isnan(best["ele"]) else el
         note = f"  ⚠ OSM {alt_label:.0f} m vs indicatif {hint}" if hint and abs(alt_label - hint) > 100 else ""
         hidden = is_hidden(el, dist, az)
+        detail(f"peaks:{index}", name, best["lat"], best["lon"], float(alt_label),
+               az, dist, hidden, selected.osm_id if selected.lat is not None else best["key"])
         print(f"    {name:26s} az={az:7.2f}° d={dist / 1000:5.1f} km  OSM «{best['name']}» {best['key']} "
               f"ele={alt_label:.0f} ; calé de {shift:3.0f} m (MNT {el:.0f}){note}"
               f"{f'  [décalé de {nudge:+.2f}°]' if nudge else ''}{'  [masqué]' if hidden else ''}")
@@ -222,8 +245,12 @@ def prepare(project: Project, P, geo: Geometry):
         entries.append(new_entry(name, tier, az_use, anchor_at(az_use, dist), fmt_alt(alt_label), hidden, dist))
 
     # --- 2. repères fixes (stations, site, villes) ---
-    for name, lat, lon, alt, tier in FIXED:
+    for index, point in enumerate(FIXED):
+        if not point.enabled:
+            continue
+        name, lat, lon, alt, tier = point.name, point.lat, point.lon, point.alt_m, point.tier
         az, dist = geo.bearing_and_distance(lat, lon)
+        detail(f"fixed:{index}", name, lat, lon, alt, az, dist, is_hidden(alt, dist, az))
         if not (az0 <= az <= az1):
             print(f"    {name:26s} hors du champ de vue (az={az:6.1f}°, d={dist / 1000:5.1f} km)")
             continue
@@ -240,7 +267,10 @@ def prepare(project: Project, P, geo: Geometry):
     # --- 3. repères proches (églises, château d'eau) ---
     near_osm = {e["key"]: e for e in load_osm(P["near_file"])}
     ridge_az: list[float] = []
-    for poi in NEAR_POIS:
+    for index, point in enumerate(NEAR_POIS):
+        if not point.enabled:
+            continue
+        poi = point.model_dump(exclude_none=True)
         h = float(poi.get("h_m", 0.0))
         if poi.get("lat") is not None:
             lat, lon, osm_h = poi["lat"], poi["lon"], float("nan")
@@ -253,6 +283,8 @@ def prepare(project: Project, P, geo: Geometry):
         az, dist = geo.bearing_and_distance(lat, lon)
         ground = float(geo.terrain.elevations([(lat, lon)])[0])
         a_true = geo.elevation_angle_deg(ground + h, dist)
+        detail(f"near:{index}", poi["name"], lat, lon, ground + h, az, dist,
+               is_hidden(ground + h, dist, az), poi.get("osm_id"))
         anchor, note = a_true, ""
         idx = layer_index(dist)
         if poi.get("ridge") and P["near_snap"] and idx is not None:
@@ -298,6 +330,8 @@ def prepare(project: Project, P, geo: Geometry):
                 continue
             if any(_same_key(_key(name), p["nkey"]) for name in project.landmarks.excluded_peaks):
                 continue
+            if any(not psel.enabled and _same_key(_key(psel.name), p["nkey"]) for psel in PEAKS):
+                continue
             if not math.isnan(p["ele"]) and abs(p["ele"] - el) > 80:
                 continue
             sc = dd + (0.0 if math.isnan(p["ele"]) else abs(p["ele"] - el))
@@ -313,6 +347,8 @@ def prepare(project: Project, P, geo: Geometry):
             if drop_hidden(hidden, "auto"):
                 continue
             used_keys.add(best["key"])
+            detail(f"auto:{best['key']}", best["name"], best["lat"], best["lon"],
+                   float(alt_label), az, dist, hidden, best["key"])
             entries.append(new_entry(best["name"], "auto", az, anchor_at(az, dist), fmt_alt(alt_label), hidden, dist))
             taken.append(az)
             n_auto += 1
@@ -326,4 +362,5 @@ def prepare(project: Project, P, geo: Geometry):
     plt.close(mfig)
 
     return dict(serif=serif, sans=sans, az_f=az_f, sil=sil, y_min=y_min, layers=layers, reps=reps,
-                spans=spans, entries=entries, places=places, accent_az=accent_az)
+                spans=spans, entries=entries, places=places, accent_az=accent_az,
+                landmark_details=landmark_details)

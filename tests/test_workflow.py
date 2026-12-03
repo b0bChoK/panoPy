@@ -12,7 +12,7 @@ from PIL import Image
 from panopy.cache import CacheError
 from panopy.cli import apply_overrides, main, parser
 from panopy.config import load_project, Project
-from panopy.engine import preview_project, run
+from panopy.engine import framing_relief, preview_project, run
 from panopy.terrain import LocalTerrain
 from panopy.workspace import clone_project, save_project
 from tests.test_terrain import write_tile
@@ -151,6 +151,63 @@ class WorkflowTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as result:
                 main(["export", "--validate"])
             self.assertEqual(result.exception.code, 2)
+
+    def test_framing_relief_needs_no_osm_and_matches_full_preparation(self):
+        from panopy.geometry import Geometry
+        from panopy.prepare import prepare
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(StringIO()):
+            base = Path(directory)
+            project = small_project(base)
+            with LocalTerrain(project.data.dem_dir) as terrain:
+                expected = prepare(project, project.parameters("60x20"), Geometry(project.observer, terrain))
+            project.data.peaks_file.unlink()
+            project.data.near_file.unlink()
+            with patch("panopy.osm.load_osm", side_effect=AssertionError("Pas de lecture OSM")):
+                actual = framing_relief(project, base / "project.yaml")
+            for key in ("az_f", "layers", "sil"):
+                np.testing.assert_array_equal(actual[key], expected[key])
+            self.assertEqual(actual["spans"], expected["spans"])
+
+    def test_subtitle_customization_changes_render_without_recalculating_terrain(self):
+        from panopy.drawing import dms
+        from panopy.render import subtitle_text
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(StringIO()):
+            base = Path(directory)
+            project = small_project(base)
+            self.assertEqual(subtitle_text(project),
+                             f"Vue depuis {project.observer.place_name}  ·  {dms(0.5, 'N', 'S')}  ·  "
+                             f"{dms(0.5, 'E', 'O')}  ·  altitude 90 m")
+            raw = project.model_dump()
+            raw["execution"]["mode"] = "preview"
+            first = run(Project.model_validate(raw), base / "project.yaml").outputs[0].read_bytes()
+            raw["poster"].update(subtitle="Mon sous-titre", subtitle_coordinates=False, subtitle_altitude=False)
+            changed = Project.model_validate(raw)
+            self.assertEqual(subtitle_text(changed), "Mon sous-titre")
+            with patch.object(LocalTerrain, "_load", side_effect=AssertionError("MNT en cache")):
+                result = run(changed, base / "project.yaml")
+            self.assertNotEqual(first, result.outputs[0].read_bytes())
+            self.assertEqual(result.cache.preparation_hits, 1)
+
+    def test_disabled_landmarks_keep_configuration_without_rendering_or_resolution(self):
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(StringIO()):
+            base = Path(directory)
+            raw = small_project(base).model_dump()
+            raw["execution"]["mode"] = "preview"
+            raw["poster"].update(max_auto=1, hidden_policy="keep")
+            raw["landmarks"]["peaks"] = [dict(name="Masque", tier="primary", altitude_hint_m=120, enabled=False)]
+            raw["landmarks"]["near"] = [dict(name="Tour", osm_id="node/999", h_m=20, ridge=True, enabled=False)]
+            raw["landmarks"]["fixed"] = [dict(name="Site", lat=0.49, lon=0.5, alt_m=120, tier="site", enabled=False)]
+            project = Project.model_validate(raw)
+            project.data.peaks_file.write_text(json.dumps({"elements": [
+                dict(type="node", id=9, lat=0.49, lon=0.5, tags={"name": "Masque", "natural": "peak", "ele": "100"})
+            ]}), encoding="utf-8")
+            log = StringIO()
+            crest = dict(az=180, lat=0.49, lon=0.5, alt=100, dist=1100)
+            with redirect_stdout(log), patch("panopy.geometry.Geometry.crest_candidates", return_value=[crest]):
+                result = run(project, base / "project.yaml")
+            self.assertIn("0 étiquettes", log.getvalue())
+            self.assertEqual(result.landmark_details, [])
+            self.assertEqual(result.project.landmarks, project.landmarks)
 
 
 if __name__ == "__main__":

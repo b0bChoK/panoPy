@@ -29,7 +29,7 @@ class ConfigurationTests(unittest.TestCase):
     def test_yaml_migration_preserves_all_legacy_configuration(self):
         expected = json.loads((ROOT / "tests" / "fixtures" / "legacy_config.json").read_text(encoding="utf-8"))
         p = self.project
-        poster = p.poster.model_dump()
+        poster = p.poster.model_dump(exclude={"subtitle", "subtitle_coordinates", "subtitle_altitude"})
         poster.update(peaks_file=p.data.peaks_file.name, near_file=p.data.near_file.name)
         themes = {k: v.model_dump(exclude_none=True) for k, v in p.themes.items()}
         for theme in themes.values():
@@ -42,7 +42,7 @@ class ConfigurationTests(unittest.TestCase):
             "PEAKS": [[s.name, s.tier, s.altitude_hint_m] for s in p.landmarks.peaks],
             "NUDGE_DEG": p.landmarks.nudge_deg,
             "FIXED": [[s.name, s.lat, s.lon, s.alt_m, s.tier] for s in p.landmarks.fixed],
-            "NEAR_POIS": [s.model_dump(exclude_none=True) for s in p.landmarks.near],
+            "NEAR_POIS": [s.model_dump(exclude_none=True, exclude={"enabled"}) for s in p.landmarks.near],
             "POSTER": poster,
             "PRESETS": {k: v.model_dump() for k, v in p.formats.items()},
             "THEMES": themes,

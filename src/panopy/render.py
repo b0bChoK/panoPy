@@ -54,7 +54,7 @@ def draw_cartouche(fig, P, C, entries, fs, W, H, OBS):
     cax.plot([nx_, nx_], [ymax - 30, ymax - 4], color=C["ink2"], lw=0.4)
     cax.text(nx_, ymax - 1, "N", ha="center", va="bottom", fontsize=4.8 * fs, color=C["ink2"])
 
-def render(project: Project, D, P, preset, theme):
+def render(project: Project, D, P, preset, theme, *, image_only: bool = False):
     args = project.execution
     OBS = project.observer.model_dump()
     STYLE = {k: v.model_dump() for k, v in project.typography.labels.items()}
@@ -287,9 +287,7 @@ def render(project: Project, D, P, preset, theme):
         y_rule = (P["title_y_cm"] - 0.38 * fs) / H
         fig.add_artist(Line2D([mg["left"] / W, (mg["left"] + w_cm) / W], [y_rule, y_rule],
                               transform=fig.transFigure, color=C["accent"], lw=0.5, alpha=0.8))
-    fig.text(mg["left"] / W, P["sub_y_cm"] / H,
-             f"Vue depuis {OBS['place_name']}  ·  {dms(OBS['lat'], 'N', 'S')}  ·  {dms(OBS['lon'], 'E', 'O')}"
-             f"  ·  altitude {OBS['alt_m']:.0f} m",
+    fig.text(mg["left"] / W, P["sub_y_cm"] / H, subtitle_text(project),
              fontfamily=sans, fontsize=8 * fs, color=C["ink2"], ha="left", va="baseline")
     note = "  ·  pointillés : repère derrière un relief plus proche" if any(e.hidden for e in entries) else ""
     fig.text(1 - mg["right"] / W, P["sub_y_cm"] / H,
@@ -334,6 +332,12 @@ def render(project: Project, D, P, preset, theme):
                              fill=False, ec=C["frame"], lw=0.6))
 
     # --- export (dossier de sortie, écritures résistantes) ---
+    if image_only:
+        from io import BytesIO
+        output = BytesIO()
+        fig.savefig(output, format="png", dpi=args.preview_dpi, facecolor=fig.get_facecolor())
+        plt.close(fig)
+        return output.getvalue()
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     base = outdir / f"{P['output_base']}_{preset}_{theme}"
@@ -354,3 +358,13 @@ def render(project: Project, D, P, preset, theme):
         print(f"Enregistré : {p}")
     plt.close(fig)
     return outputs
+
+
+def subtitle_text(project: Project) -> str:
+    observer, poster = project.observer, project.poster
+    parts = [f"Vue depuis {observer.place_name}" if poster.subtitle is None else poster.subtitle]
+    if poster.subtitle_coordinates:
+        parts.extend([dms(observer.lat, "N", "S"), dms(observer.lon, "E", "O")])
+    if poster.subtitle_altitude:
+        parts.append(f"altitude {observer.alt_m:.0f} m")
+    return "  ·  ".join(part for part in parts if part)

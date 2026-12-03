@@ -80,6 +80,15 @@ Une grille plus grossiere accelere le calcul mais peut rater des pointes.
 | `user_agent` | Identification et contact pour les telechargements OSM. Le placeholder bloque les nouveaux appels. |
 | `overpass_url` | URL HTTPS de l'interpreteur Overpass, facultative. |
 
+Dans l'atelier, `user_agent` est compose depuis deux champs : nom du
+projet/application et contact. Ces informations identifient les requetes
+aupres d'OSM, sans modifier le texte du poster.
+Les connexions HTTPS utilisent les certificats du systeme via `truststore`.
+`REQUESTS_CA_BUNDLE` peut designer un fichier PEM approuve ; la verification
+des certificats reste active. La recherche locale fonctionne avec les extraits
+disponibles et signale les fichiers absents ; les fichiers malformes produisent
+toujours une erreur.
+
 Les tuiles necessaires sont calculees automatiquement depuis le secteur de vue,
 avec une marge conservative pour les recherches locales de cretes. Elles ne
 sont pas limitees au rectangle historique N41-N43 / E000-E002.
@@ -126,6 +135,8 @@ de l'extrait OSM ne choisit pas silencieusement un homonyme. `force_display: tru
 maintient une etiquette meme lorsque la politique exclut les sommets masques ;
 le trait reste pointille si le modele le considere masque. Les anciennes
 configurations restent valides et conservent leur resolution par nom.
+Un sommet defini par coordonnees peut aussi ne pas avoir d'identifiant OSM,
+notamment apres conversion d'un site selectionne.
 `excluded_peaks` contient les noms retires par l'atelier, que le remplissage
 automatique ne doit pas rajouter. Ajouter de nouveau un sommet le retire de
 cette liste.
@@ -146,6 +157,16 @@ Chaque entree contient `name`, `lat`, `lon`, `alt_m`, `tier`.
 Les niveaux sont `ski` (losange), `site` (triangle) et `place` (ville dans le
 bandeau avec sa distance). Un ski/site masque conserve son marqueur creux et
 ses pointilles selon le comportement historique.
+
+Les sommets, reperes fixes et reperes proches acceptent `enabled: false` pour
+les masquer sans perdre leurs parametres. La valeur par defaut est `true`.
+Un sommet desactive n'est pas reintegre par le remplissage automatique.
+Le tableau guide permet de changer categorie et importance, masquer ou retirer.
+Un sommet automatique modifie devient un repere explicite ; une conversion
+necessite des coordonnees et une altitude resolues. Les positions connues sont
+conservees apres sauvegarde. Les lieux proches conservent hauteur et ancrage
+tant que leur categorie ne change pas ; convertir en lieu fixe ou site change
+volontairement la semantique de leur placement.
 
 ### Reperes proches : `near`
 
@@ -198,6 +219,13 @@ des estimations artistiques, notamment Posets et Hautes-Pyrenees.
 | `cartouche`, `footer_silhouette`, `title_rule` | Elements du pied de page et filet sous le titre. |
 | `serif`, `sans` | Polices par ordre de preference. |
 | `title`, `data_credit`, `output_base` | Titre, credit et prefixe des sorties. |
+| `subtitle` | `null` conserve « Vue depuis {place_name} » ; une chaine remplace ce texte, une chaine vide l'omet. |
+| `subtitle_coordinates`, `subtitle_altitude` | Ajout des coordonnees et de l'altitude au sous-titre, `true` par defaut. |
+
+Le sous-titre automatique utilise `observer.place_name`, pas le nom du fichier
+projet. Les valeurs par defaut conservent exactement le pied de page historique.
+Les credits a droite restent distincts et doivent respecter les licences des
+donnees.
 
 Le mode `silhouette` compare au profil global : une montagne plus lointaine
 peut donc faire declarer un sommet masque. Le mode `layers` ne compare qu'aux
@@ -208,6 +236,11 @@ pas cet algorithme.
 
 Copier un fichier de `styles/formats`, puis ajouter sa reference dans
 `styles.formats` du projet.
+Dans l'atelier, « Creer un format personnalise » duplique un format existant :
+nom nouveau, largeur et hauteur. Les marges, tailles et positions sont
+conservees, pas redimensionnees automatiquement. Verifier l'echantillon et
+adapter les details dans Avance. Les formats sans place pour le relief ou
+dont les encarts sortent des dimensions sont rejetes.
 
 Les cles restent celles du script initial : `poster_cm`, `margins_cm`
 (`left`, `right`, `bottom`, `top`), `strip_cm`, `sector_headroom_cm`,

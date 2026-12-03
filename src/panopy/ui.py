@@ -5,6 +5,7 @@ from contextlib import redirect_stdout
 from dataclasses import dataclass
 from io import BytesIO, StringIO
 from pathlib import Path
+from time import monotonic
 
 import pandas as pd
 from PIL import Image
@@ -15,9 +16,11 @@ import yaml
 
 from panopy.cache import key_for
 from panopy.config import Project, UniqueLoader, load_project, resolve_paths
-from panopy.data import fetch_data, required_tiles, validate_data
-from panopy.engine import RENDER_LOCK, run
-from panopy.guide import estimate_visibility, local_candidates, reframe, search_online, select_candidate
+from panopy.data import check_dem, fetch_data, required_tiles, validate_data
+from panopy.engine import RENDER_LOCK, framing_relief, run
+from panopy.guide import (aligned_details, apply_landmark_rows, contact_agent, contact_parts, duplicate_format,
+                          estimate_visibility, landmark_rows, local_search, reframe, search_online, select_candidate)
+from panopy.preview import relief_image, sector_svg, style_sample
 from panopy.workspace import clone_project, project_yaml, save_project
 
 ERRORS = (OSError, ValueError, yaml.YAMLError, requests.RequestException, RasterioError)
@@ -78,6 +81,10 @@ LABELS = {
     "formats": "Types de fichiers finaux", "mode": "Mode de production", "preview": "Ajouter un aperçu à l'export",
     "preview_quality": "Précision de l'aperçu", "no_grain": "Désactiver le grain",
     "use_cache": "Réutiliser les calculs", "cache_dir": "Dossier du cache",
+    "day": "Jour", "night": "Nuit", "primary": "Sommets principaux", "secondary": "Sommets secondaires",
+    "auto": "Sommets automatiques", "near": "Lieux proches",
+    "subtitle": "Sous-titre personnalisé", "subtitle_coordinates": "Coordonnées dans le sous-titre",
+    "subtitle_altitude": "Altitude dans le sous-titre",
 }
 
 HELP = {
@@ -116,7 +123,9 @@ def edit_value(value, schema: dict, path: str, definitions: dict, name: str):
     if "$ref" in schema:
         schema = definitions[schema["$ref"].split("/")[-1]]
     key = f"editor_{st.session_state.revision}{path}"
-    label = LABELS.get(name, schema.get("title", name))
+    label = name if path.startswith((".themes.", ".formats.")) and path.count(".") == 2 else LABELS.get(name, name)
+    if path.startswith(".themes.") and path.count(".") == 2:
+        label = {"day": "Jour", "night": "Nuit"}.get(name, name)
     if "anyOf" in schema:
         options = [s for s in schema["anyOf"] if s.get("type") != "null"]
         if st.checkbox(f"{label} : automatique", value=value is None, key=key + "_auto"):
@@ -136,6 +145,9 @@ def edit_value(value, schema: dict, path: str, definitions: dict, name: str):
                                      key=key, height=80))
     if "enum" in schema:
         options = schema["enum"]
+        if name == "light_dir":
+            return st.radio(label, options, index=options.index(value), horizontal=True, key=key,
+                            format_func=lambda v: "Depuis la gauche" if v == 1 else "Depuis la droite")
         return st.selectbox(label, options, index=options.index(value) if value in options else 0, key=key)
     if isinstance(value, bool):
         return st.checkbox(label, value=value, key=key)
@@ -153,9 +165,9 @@ def edit_value(value, schema: dict, path: str, definitions: dict, name: str):
 def edit_landmarks(raw: dict) -> dict:
     result = {}
     for section, columns in (
-        ("peaks", ["name", "tier", "altitude_hint_m", "osm_id", "lat", "lon", "osm_alt_m", "force_display"]),
-        ("fixed", ["name", "lat", "lon", "alt_m", "tier"]),
-        ("near", ["name", "osm_id", "lat", "lon", "h_m", "ridge"]),
+        ("peaks", ["name", "tier", "altitude_hint_m", "osm_id", "lat", "lon", "osm_alt_m", "force_display", "enabled"]),
+        ("fixed", ["name", "lat", "lon", "alt_m", "tier", "enabled"]),
+        ("near", ["name", "osm_id", "lat", "lon", "h_m", "ridge", "enabled"]),
         ("sectors", ["name", "az_min", "az_max", "position"]),
     ):
         st.subheader({"peaks": "Sommets", "fixed": "Villes et sites", "near": "Edifices proches", "sectors": "Massifs"}[section])
@@ -167,6 +179,7 @@ def edit_landmarks(raw: dict) -> dict:
             "h_m": st.column_config.NumberColumn("Hauteur ajoutee (m)", default=0.0),
             "ridge": st.column_config.CheckboxColumn("Ancrer sur la crete", default=False),
             "force_display": st.column_config.CheckboxColumn("Conserver même si masqué", default=False),
+            "enabled": st.column_config.CheckboxColumn("Afficher", default=True),
         }
         frame = pd.DataFrame(raw[section], columns=columns)
         for column in ("lat", "lon", "alt_m", "altitude_hint_m", "osm_alt_m", "h_m", "az_min", "az_max"):
@@ -191,7 +204,6 @@ def replace_project(project: Project, message: str) -> None:
     st.session_state.notice = message
     st.session_state.pop("exports", None)
     st.session_state.near_candidates = []
-    st.session_state.pop("guided_candidates", None)
     st.rerun()
 
 
@@ -199,8 +211,9 @@ def configuration(project: Project) -> None:
     schema = Project.model_json_schema()
     definitions = schema["$defs"]
     raw = project.model_dump(mode="json")
-    st.caption("Modifier les champs puis appliquer. Aucun rendu ni enregistrement automatique.")
-    with st.form(f"configuration_{st.session_state.revision}"):
+    st.caption("L'échantillon suit les réglages valides du brouillon. Appliquer pour modifier le projet ; "
+               "les calculs de terrain et l'enregistrement restent explicites.")
+    with st.container():
         view, landmarks, style, output = st.tabs(["Point de vue et donnees", "Reperes", "Style et formats", "Execution"])
         with view:
             raw["observer"] = edit_object(raw["observer"], schema["properties"]["observer"], ".observer", definitions)
@@ -215,13 +228,21 @@ def configuration(project: Project) -> None:
                     raw[section] = edit_object(raw[section], schema["properties"][section], f".{section}", definitions)
         with output:
             raw["execution"] = edit_object(raw["execution"], schema["properties"]["execution"], ".execution", definitions)
-        apply = st.form_submit_button("Appliquer les reglages", type="primary")
+        apply = st.button("Appliquer les reglages", type="primary")
     if apply:
         try:
             validated = resolve_paths(Project.model_validate(decode(raw)), st.session_state.project_file.parent)
             replace_project(validated, "Reglages appliques. Generer un nouvel apercu pour les visualiser.")
         except ERRORS as exc:
             st.error(str(exc))
+    try:
+        draft = resolve_paths(Project.model_validate(decode(raw)), st.session_state.project_file.parent)
+        a, b = st.columns(2)
+        preset = format_select(draft, a)
+        theme = theme_select("Ambiance de l'échantillon avancé", draft, "advanced_theme", b)
+        show_style_sample(draft, preset, theme)
+    except ERRORS as exc:
+        st.error(f"Brouillon invalide ; échantillon non actualisé : {exc}")
     with st.expander("Avance : modifier ou ajouter n'importe quel parametre, theme ou format"):
         with st.form(f"advanced_{st.session_state.revision}"):
             text = st.text_area("Configuration autonome YAML", project_yaml(project), height=350)
@@ -277,7 +298,9 @@ def format_select(project: Project, container) -> str:
     def remember():
         st.session_state.selected_format = st.session_state.active_format
 
-    return container.selectbox("Format du poster", options, key="active_format", on_change=remember)
+    return container.selectbox("Format du poster", options, key="active_format", on_change=remember,
+                               format_func=lambda name: f"{name} · {project.formats[name].poster_cm[0]:g} × "
+                               f"{project.formats[name].poster_cm[1]:g} cm")
 
 
 def previews(project: Project) -> None:
@@ -302,6 +325,9 @@ def previews(project: Project) -> None:
                             "png": image.read_bytes(), "project": project.model_dump(mode="json"),
                             "signature": current_signature, "quality": quality, "preset": preset, "theme": theme,
                             "automatic_peaks": result.automatic_peaks})
+            history[-1]["landmark_details"] = result.landmark_details
+            history[-1]["landmark_signature"] = landmark_signature(project)
+            history[-1]["terrain_signature"] = terrain_signature(project)
             st.session_state.history = history[-6:]
             st.session_state.last_log = log
             st.session_state.last_time = result.elapsed_s
@@ -361,7 +387,7 @@ def previews(project: Project) -> None:
         st.download_button(f"Télécharger {name}", content, file_name=name, key=f"download_{name}")
 
 
-STEPS = ["Point de vue", "Cadrage et données", "Sommets et lieux", "Ambiance et texte", "Aperçu et export", "Avancé"]
+STEPS = ["Point de vue et cadrage", "Sommets et lieux", "Ambiance et texte", "Aperçu et export", "Avancé"]
 
 
 def project_signature(project: Project) -> str:
@@ -374,6 +400,8 @@ def open_in_workshop(project: Project, path: Path) -> None:
     st.session_state.history = []
     st.session_state.pop("exports", None)
     st.session_state.pop("guided_candidates", None)
+    for key in ("relief_preview", "search_cache", "live_error"):
+        st.session_state.pop(key, None)
     st.session_state.pop("selected_format", None)
     st.session_state.pop("selected_theme", None)
     st.session_state.home = False
@@ -439,7 +467,7 @@ def guided_sidebar(project: Project) -> None:
         st.caption(str(st.session_state.project_file))
         dirty = project_signature(project) != st.session_state.saved_signature
         st.caption("Modifications non enregistrées" if dirty else "Configuration enregistrée")
-        st.caption("Appliquez chaque formulaire avant de changer d'étape.")
+        st.caption("Les réglages guidés sont appliqués à chaque modification. L'enregistrement reste explicite.")
         st.radio("Étapes", STEPS, key="step")
         with st.expander("Enregistrer le projet"):
             with st.form("save_project"):
@@ -462,155 +490,252 @@ def guided_sidebar(project: Project) -> None:
             st.rerun()
 
 
+def live_update(action) -> None:
+    try:
+        st.session_state.project = action()
+        st.session_state.revision += 1
+        st.session_state.pop("exports", None)
+        st.session_state.pop("live_error", None)
+    except ERRORS as exc:
+        st.session_state.live_error = str(exc)
+
+
+def terrain_signature(project: Project) -> str:
+    observer = project.observer.model_dump()
+    observer.pop("place_name")
+    stamps = [(str(p), p.stat().st_size, p.stat().st_mtime_ns, p.stat().st_ctime_ns)
+              for p in sorted(project.data.dem_dir.glob("*.tif"))]
+    return key_for({"observer": observer, "files": stamps,
+                    "poster": {k: getattr(project.poster, k) for k in
+                               ("smooth_deg", "upsample", "layer_edges_km", "valley_pad_deg")}})
+
+
+def landmark_signature(project: Project) -> str:
+    paths = [project.data.peaks_file, project.data.near_file]
+    return key_for({"terrain": terrain_signature(project), "landmarks": project.landmarks.model_dump(),
+                    "osm": [(str(p), p.stat().st_mtime_ns, p.stat().st_size) for p in paths if p.exists()],
+                    "poster": {k: getattr(project.poster, k) for k in
+                               ("max_auto", "show_secondary", "hidden_policy", "hidden_tol_deg", "visibility",
+                                "peak_snap_radius_m", "hint_tol_m", "fill_gap_deg", "cand_prominence_deg")},
+                    "visibility": project.execution.visibility})
+
+
 def point_of_view(project: Project) -> None:
-    st.subheader("1 · D'où regardez-vous ?")
-    st.caption("L'altitude est celle de votre œil par rapport au niveau de la mer, pas la hauteur au-dessus du sol.")
-    with st.form("point_of_view"):
-        place = st.text_input("Nom du lieu affiché sur le poster", project.observer.place_name)
-        lat = st.number_input("Latitude", value=project.observer.lat, format="%.6f", step=0.00001)
-        lon = st.number_input("Longitude", value=project.observer.lon, format="%.6f", step=0.00001)
-        alt = st.number_input("Altitude de l'œil (m)", value=project.observer.alt_m)
-        apply = st.form_submit_button("Appliquer le point de vue")
-    if apply:
-        try:
+    st.subheader("1 · Point de vue et cadrage")
+    controls, sketch = st.columns([2, 1])
+    keys = {name: f"view_{st.session_state.revision}_{name}" for name in
+            ("place", "lat", "lon", "alt", "direction", "width", "distance")}
+
+    def changed():
+        def update():
+            values = {name: st.session_state[key] for name, key in keys.items()}
             raw = project.model_dump()
-            raw["observer"].update(place_name=place, lat=lat, lon=lon, alt_m=alt)
-            replace_project(Project.model_validate(raw), "Point de vue appliqué. Vérifiez le cadrage et les données.")
+            raw["observer"].update(place_name=values["place"], lat=values["lat"], lon=values["lon"], alt_m=values["alt"])
+            return reframe(Project.model_validate(raw), values["direction"], values["width"], values["distance"])
+        live_update(update)
+
+    with controls:
+        st.text_input("Nom du lieu affiché sur le poster", project.observer.place_name, key=keys["place"], on_change=changed)
+        a, b, c = st.columns(3)
+        a.number_input("Latitude", value=project.observer.lat, min_value=-90.0, max_value=90.0,
+                       format="%.6f", step=0.00001, key=keys["lat"], on_change=changed)
+        b.number_input("Longitude", value=project.observer.lon, min_value=-180.0, max_value=180.0,
+                       format="%.6f", step=0.00001, key=keys["lon"], on_change=changed)
+        c.number_input("Altitude de l'œil (m)", value=project.observer.alt_m, key=keys["alt"], on_change=changed,
+                       help="Altitude au-dessus du niveau de la mer, hauteur de l'observateur incluse.")
+        st.number_input("Direction centrale du regard (°)", min_value=0.0, max_value=360.0,
+                        value=(project.observer.az_start + project.observer.az_end) / 2,
+                        key=keys["direction"], on_change=changed)
+        st.number_input("Largeur du panorama (°)", min_value=0.1, max_value=360.0,
+                        value=project.observer.az_end - project.observer.az_start, key=keys["width"], on_change=changed,
+                        help="Élargir montre plus de paysage ; le passage par le nord n'est pas encore pris en charge.")
+        st.number_input("Distance maximale visible (km)", min_value=project.observer.dist_step_m / 1000,
+                        value=project.observer.max_dist_m / 1000, key=keys["distance"], on_change=changed)
+        st.caption("0° = nord, 90° = est, 180° = sud, 270° = ouest. Les strates sont adaptées si la portée change.")
+    with sketch:
+        st.markdown("#### Secteur de vue")
+        st.image(sector_svg(project), width="stretch")
+        st.caption("Schéma local, toujours disponible hors ligne. La carte géographique sera ajoutée ultérieurement.")
+    with st.expander("Préparer les données de relief", expanded=True):
+        st.caption(f"Terrain : {project.data.dem_dir}. Aucun fichier OSM requis à cette étape.")
+        a, b = st.columns(2)
+        if a.button("Vérifier les tuiles de relief"):
+            try:
+                files, _ = capture_action(lambda: check_dem(project))
+                st.success(f"Couverture complète : {len(files)} tuile(s).")
+            except ERRORS as exc:
+                st.error(str(exc))
+        overwrite = st.checkbox("Remplacer les tuiles existantes")
+        if b.button("Télécharger le relief"):
+            try:
+                with st.spinner("Téléchargement des tuiles..."):
+                    _, log = capture_action(lambda: fetch_data(project, "dem", overwrite))
+                st.success(log or "Relief préparé.")
+            except ERRORS as exc:
+                st.error(str(exc))
+    st.markdown("#### Aperçu du relief seul")
+    st.caption("Le schéma ci-dessus est instantané ; l'échantillonnage du terrain reste déclenché explicitement.")
+    if st.button("Calculer le relief du cadrage", key="framing_relief"):
+        try:
+            with st.spinner("Calcul du relief, sans recherche ni étiquettes..."):
+                data, _ = capture_action(lambda: framing_relief(project, st.session_state.project_file))
+            st.session_state.relief_preview = {"png": relief_image(data), "signature": terrain_signature(project)}
         except ERRORS as exc:
             st.error(str(exc))
+    latest = st.session_state.get("relief_preview")
+    if latest:
+        if latest["signature"] != terrain_signature(project):
+            st.warning("Le relief affiché correspond à l'ancien cadrage ou aux anciennes données. Recalculez-le.")
+        st.image(latest["png"], width="stretch")
+    else:
+        st.info("Préparez les tuiles puis calculez le relief pour vérifier les montagnes dans ce cadrage.")
 
 
-def framing(project: Project) -> None:
-    st.subheader("2 · Que voulez-vous voir ?")
-    st.caption("0° = nord, 90° = est, 180° = sud, 270° = ouest. L'est est à gauche du poster.")
-    with st.form("framing"):
-        direction = st.number_input("Direction centrale du regard (°)", min_value=0.0, max_value=360.0,
-                                    value=(project.observer.az_start + project.observer.az_end) / 2)
-        width = st.number_input("Largeur du panorama (°)", min_value=0.1, max_value=360.0,
-                                value=project.observer.az_end - project.observer.az_start,
-                                help="Élargir montre plus de paysage ; resserrer cadre une portion plus précise.")
-        distance = st.number_input("Distance maximale visible (km)", min_value=0.1,
-                                   value=project.observer.max_dist_m / 1000,
-                                   help="Une portée plus grande nécessite davantage de données et de calcul.")
-        apply = st.form_submit_button("Appliquer le cadrage")
-    st.caption(f"Limites actuelles : {project.observer.az_start:g}° à gauche, {project.observer.az_end:g}° à droite.")
-    if apply:
-        try:
-            updated = reframe(project, direction, width, distance)
-            replace_project(updated, "Cadrage appliqué. Vérifiez la couverture des données et les repères.")
-        except ERRORS as exc:
-            st.error(f"{exc}. Le passage par le nord n'est pas encore pris en charge.")
-    st.caption("Si la portée change, les strates sont adaptées ; certains accents peuvent être supprimés.")
-    with st.expander("Préparer et vérifier les données"):
-        st.write("Le relief et les repères proviennent de fichiers locaux. Les téléchargements sont explicites.")
-        st.caption(f"Terrain : {project.data.dem_dir}")
-        if st.button("Vérifier la couverture et les fichiers"):
+def osm_data(project: Project) -> None:
+    with st.expander("Préparer les données de sommets et de lieux"):
+        application, contact = contact_parts(project.data.user_agent)
+        with st.form("osm_contact"):
+            application = st.text_input("Nom de l'application ou du projet OSM", application,
+                                        help="Exemple : Poster Pyrénées. Identifie les requêtes, pas le poster.")
+            contact = st.text_input("Contact pour les services OSM", contact,
+                                    help="Adresse de contact communiquée au service avec vos requêtes.")
+            apply = st.form_submit_button("Appliquer l'identification OSM")
+        if apply:
             try:
-                _, log = capture_action(lambda: validate_data(project))
-                st.success(log)
+                raw = project.model_dump()
+                raw["data"]["user_agent"] = contact_agent(application, contact)
+                replace_project(Project.model_validate(raw), "Identification OSM appliquée.")
             except ERRORS as exc:
                 st.error(str(exc))
         if st.button("Proposer des zones OSM pour ce cadrage"):
             try:
                 raw = project.model_dump()
                 raw["data"].update(peaks_bbox=suggested_bbox(project), near_bbox=suggested_bbox(project, near=True))
-                replace_project(Project.model_validate(raw), "Zones proposées appliquées. Les anciens extraits ne sont pas remplacés.")
+                replace_project(Project.model_validate(raw), "Zones OSM adaptées. Les extraits existants restent inchangés.")
             except ERRORS as exc:
                 st.error(str(exc))
-        st.caption(f"Zone de recherche sommets : {project.data.peaks_bbox} ; lieux proches : {project.data.near_bbox}")
-        with st.form("osm_contact"):
-            agent = st.text_input("Identification et contact pour OSM", project.data.user_agent,
-                                  help="Exemple : nom-de-projet/1.0 (adresse de contact).")
-            apply_contact = st.form_submit_button("Appliquer le contact")
-        if apply_contact:
+        st.caption(f"Sommets : {project.data.peaks_bbox} ; lieux proches : {project.data.near_bbox}")
+        selection = st.selectbox("Données OSM à télécharger", ["peaks", "near"],
+                                 format_func=lambda v: "Sommets" if v == "peaks" else "Lieux proches")
+        overwrite = st.checkbox("Remplacer les extraits OSM existants")
+        if st.button("Télécharger les données OSM"):
             try:
-                raw = project.model_dump()
-                raw["data"]["user_agent"] = agent
-                replace_project(Project.model_validate(raw), "Contact appliqué.")
-            except ERRORS as exc:
-                st.error(str(exc))
-        selection = st.selectbox("Données à télécharger", ["dem", "peaks", "near", "all"],
-                                 format_func=lambda v: {"dem": "Relief", "peaks": "Sommets", "near": "Lieux proches", "all": "Tout"}[v])
-        overwrite = st.checkbox("Remplacer les données existantes")
-        st.caption("Le téléchargement transmet la zone concernée aux services de données. Le remplacement peut changer le rendu.")
-        if st.button("Télécharger les données choisies"):
-            try:
-                with st.spinner("Téléchargement en cours..."):
+                with st.spinner("Téléchargement OSM..."):
                     _, log = capture_action(lambda: fetch_data(project, selection, overwrite))
-                st.success(log or "Données préparées.")
+                st.success(log or "Données OSM préparées.")
             except ERRORS as exc:
                 st.error(str(exc))
-    with st.expander("Voir le résultat du cadrage"):
-        previews(project)
+        if st.button("Vérifier les données pour le poster complet"):
+            try:
+                _, log = capture_action(lambda: validate_data(project))
+                st.success(log)
+            except ERRORS as exc:
+                st.error(str(exc))
+
+
+def online_results(project: Project, query: str):
+    cache = st.session_state.get("search_cache", {})
+    key = key_for({"observer": project.observer.model_dump(), "url": project.data.overpass_url, "query": query.casefold()})
+    now = monotonic()
+    if key in cache and now - cache[key][0] < 600:
+        return cache[key][1]
+    if now - st.session_state.get("last_online_request", -100) < 5:
+        raise ValueError("Attendre cinq secondes entre deux recherches OSM en ligne.")
+    st.session_state.last_online_request = now
+    result = search_online(project, query)
+    cache[key] = (now, result)
+    st.session_state.search_cache = dict(list(cache.items())[-30:])
+    return result
+
+
+def search_landmarks(project: Project, query: str, online: bool, enrich: bool = False) -> None:
+    try:
+        query = query.strip()
+        if not query:
+            raise ValueError("Saisir un nom ou utiliser la proposition de sommets visibles.")
+        local, missing = local_search(project, query)
+        if missing:
+            st.warning("Extraits locaux absents : " + ", ".join(missing))
+        st.session_state.guided_candidates = [(p, None) for p in local]
+        st.session_state.candidate_message = "Résultats locaux"
+        if online and (not local or enrich):
+            try:
+                with st.spinner("Recherche complémentaire sur OSM..."):
+                    remote = online_results(project, query)
+                merged = {p.osm_id: p for p in [*local, *remote]}
+                st.session_state.guided_candidates = [(p, None) for p in merged.values()]
+                st.session_state.candidate_message = "Résultats locaux et OSM en ligne"
+            except ERRORS as exc:
+                st.error(f"Recherche en ligne impossible ; résultats locaux conservés. {exc}")
+    except ERRORS as exc:
+        st.error(str(exc))
 
 
 def landmarks_workshop(project: Project) -> None:
-    st.subheader("3 · Choisissez les sommets et les lieux")
-    st.caption("Les positions sont calculées automatiquement. Un sommet choisi reste étiqueté même si le modèle "
-               "le considère masqué ; un tracé différent le signale. Les estimations restent approximatives.")
-    with st.expander("Éléments actuellement sélectionnés", expanded=True):
-        labels = ([f"Sommet · {p.name}" for p in project.landmarks.peaks]
-                  + [f"Lieu · {p.name}" for p in project.landmarks.near]
-                  + [f"Site · {p.name}" for p in project.landmarks.fixed])
-        if labels:
-            selected = st.selectbox("Élément à retirer", range(len(labels)), format_func=lambda i: labels[i])
-            if st.button("Retirer cet élément"):
-                raw = project.model_dump()
-                n_peaks = len(project.landmarks.peaks)
-                n_near = len(project.landmarks.near)
-                if selected < n_peaks:
-                    removed = raw["landmarks"]["peaks"].pop(selected)
-                    raw["landmarks"]["nudge_deg"].pop(removed["name"], None)
-                    if removed["name"] not in raw["landmarks"]["excluded_peaks"]:
-                        raw["landmarks"]["excluded_peaks"].append(removed["name"])
-                elif selected < n_peaks + n_near:
-                    raw["landmarks"]["near"].pop(selected - n_peaks)
-                else:
-                    raw["landmarks"]["fixed"].pop(selected - n_peaks - n_near)
-                replace_project(Project.model_validate(raw), "Élément retiré.")
-        else:
-            st.info("Aucun élément sélectionné.")
-        st.caption("Un sommet retiré est également exclu des ajouts automatiques.")
-        automatic = st.checkbox("Ajouter aussi des sommets automatiquement", value=project.poster.max_auto > 0)
-        if st.button("Appliquer le choix automatique"):
-            raw = project.model_dump()
-            raw["poster"]["max_auto"] = (project.poster.max_auto or 6) if automatic else 0
-            replace_project(Project.model_validate(raw), "Choix des sommets automatiques appliqué.")
-        history = st.session_state.history
-        latest = history[-1] if history else None
-        if latest and latest["signature"] == signature(project, latest["preset"], latest["theme"]):
-            auto_peaks = latest.get("automatic_peaks", [])
-            if auto_peaks:
-                auto_peak = st.selectbox("Sommet ajouté automatiquement à retirer", auto_peaks)
-                if st.button("Masquer ce sommet automatique"):
-                    raw = project.model_dump()
-                    if auto_peak not in raw["landmarks"]["excluded_peaks"]:
-                        raw["landmarks"]["excluded_peaks"].append(auto_peak)
-                    replace_project(Project.model_validate(raw), "Sommet automatique exclu. Régénérez l'aperçu.")
-        elif project.poster.max_auto:
-            st.caption("Générez un aperçu pour lister et retirer individuellement les sommets automatiques.")
+    st.subheader("2 · Sommets et lieux")
+    st.caption("Les positions sont calculées automatiquement. Les estimations de visibilité restent approximatives.")
+    osm_data(project)
+    st.markdown("#### Tous les repères du poster")
+    history = st.session_state.history
+    latest = history[-1] if history else None
+    details = aligned_details(project, latest.get("landmark_details", [])) if latest and (
+        latest.get("terrain_signature") == terrain_signature(project)) else []
+    if details and latest.get("landmark_signature") != landmark_signature(project):
+        st.caption("Positions issues du dernier calcul. La liste automatique sera réévaluée au prochain aperçu complet.")
+    rows = landmark_rows(project, details)
+    if rows:
+        key = f"overview_{st.session_state.revision}"
+        frame = pd.DataFrame([dict(row, remove=False) for row in rows])
+
+        def edited():
+            updated = [dict(row) for row in rows]
+            for index, changes in st.session_state[key]["edited_rows"].items():
+                updated[int(index)].update(changes)
+            live_update(lambda: apply_landmark_rows(project, [r for r in updated if not r.get("remove")], details))
+
+        st.data_editor(frame, hide_index=True, width="stretch", key=key, on_change=edited,
+                       disabled=["key", "name", "source", "status", "distance_km", "azimuth"],
+                       column_config={"key": None, "enabled": st.column_config.CheckboxColumn("Afficher"),
+                                      "name": "Nom", "category": st.column_config.SelectboxColumn(
+                                          "Catégorie", options=["Sommet", "Lieu", "Site", "Station de ski"], required=True),
+                                      "importance": st.column_config.SelectboxColumn(
+                                          "Importance (sommets)", options=["Principal", "Secondaire", "Non applicable"], required=True),
+                                      "source": "Origine", "status": "Visibilité",
+                                      "distance_km": st.column_config.NumberColumn("Distance (km)", format="%.1f"),
+                                      "azimuth": st.column_config.NumberColumn("Direction (°)", format="%.1f"),
+                                      "remove": st.column_config.CheckboxColumn("Retirer")})
+        st.caption("Afficher masque sans perdre le repère ; Retirer le supprime. Un sommet automatique modifié devient "
+                   "une sélection persistante. Changer vers Sommet nécessite aussi de choisir son importance.")
+    else:
+        st.info("Aucun repère sélectionné. Recherchez un nom ci-dessous.")
+    auto_key = f"auto_peaks_{st.session_state.revision}"
+
+    def automatic_changed():
+        raw = project.model_dump()
+        raw["poster"]["max_auto"] = (project.poster.max_auto or 6) if st.session_state[auto_key] else 0
+        live_update(lambda: Project.model_validate(raw))
+
+    st.checkbox("Ajouter aussi des sommets automatiquement", value=project.poster.max_auto > 0,
+                key=auto_key, on_change=automatic_changed)
+    if project.poster.max_auto and not details:
+        st.caption("Générez un aperçu complet à l'étape Aperçu et export pour connaître les sommets ajoutés automatiquement.")
     st.markdown("#### Rechercher ou proposer des éléments")
-    query = st.text_input("Nom d'un sommet ou d'un lieu", help="Recherche sans distinction d'accents dans les données locales.")
+    query = st.text_input("Nom d'un sommet ou d'un lieu", key="landmark_query",
+                          help="Recherche locale sans distinction d'accents ; les homonymes sont présentés séparément.")
+    online = st.checkbox("Autoriser la recherche OSM en ligne si aucun résultat local", key="allow_online")
+    st.caption("Hors ligne, laissez cette option décochée. En ligne, le nom recherché, la zone et le contact sont "
+               "transmis au service Overpass. Aucun appel à chaque frappe.")
     a, b, c = st.columns(3)
-    if a.button("Rechercher localement"):
-        try:
-            if not query.strip():
-                raise ValueError("Saisir un nom ou utiliser la proposition de sommets visibles.")
-            st.session_state.guided_candidates = [(p, None) for p in local_candidates(project, query)]
-            st.session_state.candidate_message = "Résultats locaux"
-        except ERRORS as exc:
-            st.error(str(exc))
-    if b.button("Rechercher en ligne sur OSM"):
-        try:
-            with st.spinner("Recherche OSM..."):
-                st.session_state.guided_candidates = [(p, None) for p in search_online(project, query)]
-            st.session_state.candidate_message = "Résultats OSM en ligne"
-        except ERRORS as exc:
-            st.error(str(exc))
-    st.caption("La recherche en ligne transmet le nom et la zone du panorama au service Overpass configuré.")
+    if a.button("Rechercher"):
+        search_landmarks(project, query, online)
+    if b.button("Compléter les résultats en ligne", disabled=not online):
+        search_landmarks(project, query, online, enrich=True)
     if c.button("Proposer des sommets visibles"):
         try:
-            peaks = [p for p in local_candidates(project) if p.kind == "sommet"]
+            points, missing = local_search(project)
+            if missing:
+                st.warning("Extraits locaux absents : " + ", ".join(missing))
+            peaks = [p for p in points if p.kind == "sommet"]
             peaks.sort(key=lambda p: p.altitude if p.altitude is not None else -float("inf"), reverse=True)
             with st.spinner("Estimation du relief pour les 30 premiers sommets..."):
                 estimates = estimate_visibility(project, peaks[:30])
@@ -631,56 +756,113 @@ def landmarks_workshop(project: Project) -> None:
                             format_func=lambda x: "Principal" if x == "primary" else "Secondaire") if point.kind == "sommet" else "primary"
             if st.button("Ajouter cet élément au poster"):
                 try:
-                    replace_project(select_candidate(project, point, tier), "Élément ajouté ; générez un aperçu.")
+                    replace_project(select_candidate(project, point, tier), "Élément ajouté. Les résultats de recherche sont conservés.")
                 except ERRORS as exc:
                     st.error(str(exc))
 
 
+def custom_formats(project: Project) -> None:
+    with st.expander("Créer un format personnalisé"):
+        st.caption("Duplique une mise en page en conservant marges, tailles de texte et positions. "
+                   "Les dimensions trop petites sont refusées ; les détails sont réglables dans Avancé.")
+        with st.form("custom_format"):
+            source = st.selectbox("Mise en page de départ", list(project.formats))
+            name = st.text_input("Nom du nouveau format")
+            width = st.number_input("Largeur du nouveau format (cm)", min_value=1.0, value=60.0)
+            height = st.number_input("Hauteur du nouveau format (cm)", min_value=1.0, value=30.0)
+            create = st.form_submit_button("Dupliquer ce format")
+        if create:
+            try:
+                updated = duplicate_format(project, source, name, width, height)
+                st.session_state.selected_format = name.strip()
+                replace_project(updated, "Format personnalisé créé. Vérifiez son échantillon et sa mise en page.")
+            except ERRORS as exc:
+                st.error(str(exc))
+
+
 def style_workshop(project: Project) -> None:
-    st.subheader("4 · Donnez son caractère au poster")
+    st.subheader("3 · Ambiance, textes et mise en page")
     theme_name = theme_select("Ambiance de départ", project, "style_theme")
+    preset = format_select(project, st)
+    custom_formats(project)
     st.caption("Chaque ambiance conserve ses propres couleurs ; changer de choix ne les remplace pas.")
     theme = project.themes[theme_name]
-    with st.form("style_workshop"):
-        with st.container(border=True):
-            st.markdown("#### Titre et présentation")
-            title = st.text_input("Titre du poster", project.poster.title)
-            cartouche = st.checkbox("Afficher le cartouche",
-                                    value=theme.cartouche if project.execution.cartouche is None else project.execution.cartouche == "on",
-                                    help="Ajoute l'encart d'informations au bas du poster.")
-            silhouette = st.checkbox("Afficher la silhouette dans le pied de page",
-                                     value=theme.footer_silhouette if project.execution.silhouette is None
-                                     else project.execution.silhouette == "on")
-        with st.container(border=True):
-            st.markdown("#### Relief et atmosphère")
-            auto = st.checkbox("Accentuation verticale automatique", value=project.poster.exaggeration is None)
-            exaggeration = st.number_input("Accentuation verticale du relief", min_value=0.01,
-                                           value=project.poster.exaggeration or 1.0,
-                                           help="Une valeur plus élevée rend les montagnes plus hautes visuellement.")
-            haze = st.number_input("Distance d'estompage des plans lointains (km)", min_value=0.01,
-                                   value=project.poster.haze_length_km,
-                                   help="Une distance plus courte estompe davantage les plans lointains.")
-            light = st.slider("Intensité de la lumière sur le relief", 0.0, 1.0, float(theme.relief_light))
-        with st.container(border=True):
-            st.markdown("#### Couleurs principales")
-            paper = st.color_picker("Fond du papier", theme.colors.paper)
-            sky = st.color_picker("Ciel en haut", theme.colors.sky_top)
-            near = st.color_picker("Relief proche", theme.colors.near)
-            ink = st.color_picker("Texte principal", theme.colors.ink)
-        apply = st.form_submit_button("Appliquer l'ambiance et le texte")
-    if apply:
-        try:
+    keys = {name: f"style_{st.session_state.revision}_{theme_name}_{name}" for name in
+            ("title", "subtitle_auto", "subtitle", "coordinates", "altitude", "credit", "cartouche", "silhouette",
+             "auto", "exaggeration", "haze", "light", "light_dir", "paper", "sky", "near", "ink")}
+
+    def changed():
+        def update():
+            values = {name: st.session_state[key] for name, key in keys.items()}
             raw = project.model_dump()
-            raw["poster"].update(title=title, exaggeration=None if auto else exaggeration, haze_length_km=haze)
-            raw["themes"][theme_name].update(cartouche=cartouche, footer_silhouette=silhouette, relief_light=light)
-            if project.execution.cartouche is not None:
-                raw["execution"]["cartouche"] = "on" if cartouche else "off"
-            if project.execution.silhouette is not None:
-                raw["execution"]["silhouette"] = "on" if silhouette else "off"
-            raw["themes"][theme_name]["colors"].update(paper=paper, sky_top=sky, near=near, ink=ink)
-            replace_project(Project.model_validate(raw), "Ambiance appliquée. Générez un nouvel aperçu.")
-        except ERRORS as exc:
-            st.error(str(exc))
+            raw["poster"].update(title=values["title"], subtitle=None if values["subtitle_auto"] else values["subtitle"],
+                                 subtitle_coordinates=values["coordinates"], subtitle_altitude=values["altitude"],
+                                 data_credit=values["credit"], exaggeration=None if values["auto"] else values["exaggeration"],
+                                 haze_length_km=values["haze"])
+            raw["themes"][theme_name].update(cartouche=values["cartouche"], footer_silhouette=values["silhouette"],
+                                             relief_light=values["light"], light_dir=values["light_dir"])
+            for key, value in (("cartouche", values["cartouche"]), ("silhouette", values["silhouette"])):
+                if raw["execution"][key] is not None:
+                    raw["execution"][key] = "on" if value else "off"
+            raw["themes"][theme_name]["colors"].update(paper=values["paper"], sky_top=values["sky"],
+                                                       near=values["near"], ink=values["ink"])
+            return Project.model_validate(raw)
+        live_update(update)
+
+    with st.container(border=True):
+        st.markdown("#### Textes et présentation")
+        st.text_input("Titre du poster", project.poster.title, key=keys["title"], on_change=changed)
+        st.checkbox("Sous-titre automatique depuis le nom du lieu", value=project.poster.subtitle is None,
+                    key=keys["subtitle_auto"], on_change=changed)
+        st.text_input("Sous-titre personnalisé", project.poster.subtitle if project.poster.subtitle is not None
+                      else f"Vue depuis {project.observer.place_name}", disabled=project.poster.subtitle is None,
+                      key=keys["subtitle"], on_change=changed)
+        a, b = st.columns(2)
+        a.checkbox("Afficher les coordonnées dans le sous-titre", value=project.poster.subtitle_coordinates,
+                   key=keys["coordinates"], on_change=changed)
+        b.checkbox("Afficher l'altitude dans le sous-titre", value=project.poster.subtitle_altitude,
+                   key=keys["altitude"], on_change=changed)
+        st.text_input("Crédits des données", project.poster.data_credit, key=keys["credit"], on_change=changed,
+                      help="Conservez les mentions requises par les fournisseurs de données.")
+        st.checkbox("Afficher le cartouche", value=theme.cartouche if project.execution.cartouche is None
+                    else project.execution.cartouche == "on", key=keys["cartouche"], on_change=changed)
+        st.checkbox("Afficher la silhouette dans le pied de page", value=theme.footer_silhouette
+                    if project.execution.silhouette is None else project.execution.silhouette == "on",
+                    key=keys["silhouette"], on_change=changed)
+    with st.container(border=True):
+        st.markdown("#### Relief et atmosphère")
+        st.checkbox("Accentuation verticale automatique", value=project.poster.exaggeration is None,
+                    key=keys["auto"], on_change=changed)
+        st.number_input("Accentuation verticale du relief", min_value=0.01, value=project.poster.exaggeration or 1.0,
+                        disabled=project.poster.exaggeration is None, key=keys["exaggeration"], on_change=changed)
+        st.number_input("Distance d'estompage des plans lointains (km)", min_value=0.01,
+                        value=project.poster.haze_length_km, key=keys["haze"], on_change=changed)
+        st.slider("Intensité de la lumière sur le relief", 0.0, 1.0, float(theme.relief_light),
+                  key=keys["light"], on_change=changed)
+        st.radio("Direction de la lumière", [1, -1], index=0 if theme.light_dir == 1 else 1, horizontal=True,
+                 format_func=lambda x: "Depuis la gauche" if x == 1 else "Depuis la droite",
+                 key=keys["light_dir"], on_change=changed, help="Éclairage artistique, pas une orientation solaire.")
+    with st.container(border=True):
+        st.markdown("#### Couleurs principales")
+        for name, label, value in (("paper", "Fond du papier", theme.colors.paper), ("sky", "Ciel en haut", theme.colors.sky_top),
+                                   ("near", "Relief proche", theme.colors.near), ("ink", "Texte principal", theme.colors.ink)):
+            st.color_picker(label, value, key=keys[name], on_change=changed)
+    show_style_sample(project, preset, theme_name)
+
+
+def show_style_sample(project: Project, preset: str, theme_name: str) -> None:
+    st.markdown("#### Échantillon de style — actualisé automatiquement")
+    st.caption("Le vrai compositeur dessine un relief fictif et des étiquettes d'exemple, sans lire de terrain ni d'OSM. "
+               "Cet échantillon ne valide pas le cadrage ni la visibilité. Les réglages détaillés restent dans Avancé.")
+    try:
+        sample_key = key_for({"project": project.model_dump(mode="json"), "preset": preset, "theme": theme_name})
+        previous = st.session_state.get("style_sample")
+        if not previous or previous["key"] != sample_key:
+            png, _ = capture_action(lambda: style_sample(project, preset, theme_name))
+            st.session_state.style_sample = {"key": sample_key, "png": png}
+        st.image(st.session_state.style_sample["png"], width="stretch")
+    except ERRORS as exc:
+        st.error(f"Échantillon indisponible : {exc}")
 
 
 def navigation(step: str) -> None:
@@ -734,17 +916,18 @@ def main() -> None:
     if st.session_state.step == STEPS[0]:
         point_of_view(project)
     elif st.session_state.step == STEPS[1]:
-        framing(project)
-    elif st.session_state.step == STEPS[2]:
         landmarks_workshop(project)
-    elif st.session_state.step == STEPS[3]:
+    elif st.session_state.step == STEPS[2]:
         style_workshop(project)
-    elif st.session_state.step == STEPS[4]:
+    elif st.session_state.step == STEPS[3]:
         previews(project)
     else:
         st.subheader("Réglages avancés")
         st.caption("Tous les paramètres restent disponibles ici ; les étapes précédentes couvrent les réglages courants.")
         configuration(project)
+    if st.session_state.get("live_error"):
+        st.error("Modification non appliquée ; les derniers réglages valides sont conservés. "
+                 + st.session_state.live_error)
     navigation(st.session_state.step)
 
 

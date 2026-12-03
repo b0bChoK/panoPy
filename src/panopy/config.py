@@ -67,13 +67,12 @@ class Peak(Model):
     lon: Annotated[Number, Field(ge=-180, le=180)] | None = None
     osm_alt_m: Number | None = None
     force_display: StrictBool = False
+    enabled: StrictBool = True
 
     @model_validator(mode="after")
     def check_selected_location(self):
         if (self.lat is None) != (self.lon is None):
             raise ValueError("sommet : lat et lon doivent etre fournis ensemble")
-        if self.lat is not None and self.osm_id is None:
-            raise ValueError("sommet : les coordonnees selectionnees requierent un identifiant OSM")
         return self
 
 
@@ -83,6 +82,7 @@ class FixedPoint(Model):
     lon: Annotated[Number, Field(ge=-180, le=180)]
     alt_m: Number
     tier: Literal["ski", "site", "place"]
+    enabled: StrictBool = True
 
 
 class NearPoint(Model):
@@ -92,6 +92,7 @@ class NearPoint(Model):
     lon: Annotated[Number, Field(ge=-180, le=180)] | None = None
     h_m: Number = 0.0
     ridge: StrictBool = False
+    enabled: StrictBool = True
 
     @model_validator(mode="after")
     def check_location(self):
@@ -157,6 +158,9 @@ class Poster(Model):
     serif: Annotated[list[Text], Field(min_length=1)]
     sans: Annotated[list[Text], Field(min_length=1)]
     title: Text
+    subtitle: str | None = None
+    subtitle_coordinates: StrictBool = True
+    subtitle_altitude: StrictBool = True
     data_credit: Text
     output_base: Annotated[str, Field(pattern=r"^[\w.-]+$")]
 
@@ -206,6 +210,14 @@ class Format(Model):
             raise ValueError("les marges occupent toute la largeur")
         if m.bottom + m.top + self.strip_cm + self.sector_headroom_cm + self.fan_cm >= height:
             raise ValueError("marges et bandeaux ne laissent pas de place au relief")
+        if any(y >= height for y in (self.title_y_cm, self.sub_y_cm, self.legend_y_cm)):
+            raise ValueError("titre, sous-titre et legende doivent rester dans la hauteur du poster")
+        cx, cy, ch = self.cartouche_cm
+        fx, fy, fw, fh = self.footer_sil_cm
+        if not (0 <= cx <= width and 0 <= cy and cy + ch <= height
+                and 0 <= fx and fx + fw <= width and 0 <= fy and fy + fh <= height
+                and self.legend_width_cm <= width - m.left - m.right):
+            raise ValueError("cartouche, silhouette ou legende hors du format")
         return self
 
 

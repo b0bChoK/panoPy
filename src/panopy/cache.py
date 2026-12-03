@@ -130,7 +130,7 @@ class CalculationCache:
                     or data["layers"].ndim != 2 or data["layers"].shape[1] != len(data["az_f"])
                     or data["reps"].shape != (data["layers"].shape[0],)
                     or data["spans"].shape != (data["layers"].shape[0], 2)
-                    or set(metadata) != {"serif", "sans", "y_min", "places", "accent_az", "entries"}
+                    or set(metadata) != {"serif", "sans", "y_min", "places", "accent_az", "entries", "landmark_details"}
                     or not all(np.isfinite(v).all() for v in data.values())):
                 raise ValueError("dimensions ou valeurs invalides")
             data.update(metadata)
@@ -143,7 +143,7 @@ class CalculationCache:
         return data
 
     def store_preparation(self, key: str, data: dict) -> None:
-        metadata = {k: data[k] for k in ("serif", "sans", "y_min", "places", "accent_az")}
+        metadata = {k: data[k] for k in ("serif", "sans", "y_min", "places", "accent_az", "landmark_details")}
         metadata["entries"] = [asdict(e) for e in data["entries"]]
         self.store(self.path("preparation", key), metadata=np.array(json.dumps(metadata)),
                    **{k: np.asarray(data[k]) for k in ("az_f", "sil", "layers", "reps", "spans")})

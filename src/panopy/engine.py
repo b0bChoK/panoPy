@@ -18,9 +18,9 @@ import yaml
 
 from .config import Project
 from .cache import CalculationCache, CachedTerrain, CacheStats, FileHashes
-from .data import validate_data
+from .data import check_dem, validate_data
 from .geometry import Geometry
-from .prepare import discover, prepare
+from .prepare import discover, prepare, prepare_terrain
 from .render import render
 from .terrain import LocalTerrain
 
@@ -34,6 +34,7 @@ class RunResult:
     elapsed_s: float
     project: Project
     automatic_peaks: list[str] = field(default_factory=list)
+    landmark_details: list[dict] = field(default_factory=list)
 
 
 def register_fonts(project: Project) -> None:
@@ -66,7 +67,7 @@ def collect_provenance(project: Project, project_file: Path, hashes: FileHashes 
         "project_file": str(project_file.resolve()),
         "python": platform.python_version(),
         "packages": {p: importlib.metadata.version(p) for p in
-                     ("panopy", "numpy", "scipy", "matplotlib", "rasterio", "requests", "PyYAML", "pydantic")},
+                     ("panopy", "numpy", "scipy", "matplotlib", "rasterio", "requests", "truststore", "PyYAML", "pydantic")},
         "inputs_sha256": hashes.files(inputs),
         "implementation_sha256": {
             path.name: hashlib.sha256(path.read_bytes()).hexdigest()
@@ -105,6 +106,18 @@ def run(project: Project, project_file: Path, discover_only: bool = False) -> Ru
         return _run(project, project_file, discover_only)
 
 
+def framing_relief(project: Project, project_file: Path) -> dict:
+    with RENDER_LOCK:
+        check_dem(project)
+        cache = CalculationCache(project.execution.cache_dir or project_file.resolve().parent / ".panopy" / "cache",
+                                 project, FileHashes()) if project.execution.use_cache else None
+        terrain = CachedTerrain(project.data.dem_dir, cache) if cache else LocalTerrain(project.data.dem_dir)
+        with terrain:
+            data, _ = prepare_terrain(project, project.parameters(project.execution.presets[0]),
+                                      Geometry(project.observer, terrain))
+        return data
+
+
 def _run(project: Project, project_file: Path, discover_only: bool) -> RunResult:
     start = perf_counter()
     project = preview_project(project)
@@ -119,6 +132,7 @@ def _run(project: Project, project_file: Path, discover_only: bool) -> RunResult
                              project, hashes) if project.execution.use_cache else None
     outputs = []
     automatic_peaks: list[str] = []
+    details: dict[str, dict] = {}
     terrain = CachedTerrain(project.data.dem_dir, cache) if cache else LocalTerrain(project.data.dem_dir)
     with rendering_context(project), terrain:
         geo = Geometry(project.observer, terrain)
@@ -136,6 +150,8 @@ def _run(project: Project, project_file: Path, discover_only: bool) -> RunResult
             for entry in prepared["entries"]:
                 if entry.kind == "auto" and entry.name not in automatic_peaks:
                     automatic_peaks.append(entry.name)
+            for item in prepared["landmark_details"]:
+                details[item["key"]] = item
             for theme in project.execution.themes:
                 files = render(project, prepared, params, preset, theme)
                 outputs.extend(files)
@@ -145,4 +161,4 @@ def _run(project: Project, project_file: Path, discover_only: bool) -> RunResult
         print(f"Cache MNT : {stats.sample_hits} reutilisations, {stats.sample_misses} calculs.")
     elapsed = perf_counter() - start
     print(f"Termine en {elapsed:.2f} s.")
-    return RunResult(outputs, stats, elapsed, project, automatic_peaks)
+    return RunResult(outputs, stats, elapsed, project, automatic_peaks, list(details.values()))

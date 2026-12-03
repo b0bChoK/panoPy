@@ -33,9 +33,10 @@ class InterfaceTests(unittest.TestCase):
             self.assertFalse(app.exception, str(app.exception))
             app.radio(key="step").set_value("Ambiance et texte").run()
             app.selectbox(key="style_theme").set_value("night").run()
-            next(w for w in app.text_input if w.label == "Titre du poster").set_value("AUTRE TITRE")
-            next(b for b in app.button if b.label == "Appliquer l'ambiance et le texte").click().run()
+            before_sample = app.session_state["style_sample"]["png"]
+            next(w for w in app.text_input if w.label == "Titre du poster").set_value("AUTRE TITRE").run()
             self.assertEqual(app.session_state["project"].poster.title, "AUTRE TITRE")
+            self.assertNotEqual(app.session_state["style_sample"]["png"], before_sample)
             app.radio(key="step").set_value("Aperçu et export").run()
             self.assertEqual(app.selectbox(key="preview_theme").value, "night")
             app.button(key="generate_preview").click().run()
@@ -44,9 +45,8 @@ class InterfaceTests(unittest.TestCase):
             next(b for b in app.button if b.label == "Enregistrer les réglages").click().run()
             self.assertEqual(load_project(base / "edition.yaml").poster.title, "AUTRE TITRE")
             self.assertEqual(source.read_bytes(), original)
-            app.radio(key="step").set_value("Point de vue").run()
-            next(w for w in app.number_input if w.label == "Altitude de l'œil (m)").set_value(95)
-            next(b for b in app.button if b.label == "Appliquer le point de vue").click().run()
+            app.radio(key="step").set_value("Point de vue et cadrage").run()
+            next(w for w in app.number_input if w.label == "Altitude de l'œil (m)").set_value(95).run()
             app.radio(key="step").set_value("Aperçu et export").run()
             self.assertTrue(app.button(key="export_final").disabled)
 
@@ -82,12 +82,13 @@ class InterfaceTests(unittest.TestCase):
             app = self.app(project, base / "project.yaml")
             app.radio(key="step").set_value("Sommets et lieux").run()
             next(w for w in app.text_input if w.label == "Nom d'un sommet ou d'un lieu").set_value("Test")
-            next(b for b in app.button if b.label == "Rechercher localement").click().run()
+            next(b for b in app.button if b.label == "Rechercher").click().run()
             self.assertEqual(len(app.session_state["guided_candidates"]), 1)
             next(b for b in app.button if b.label == "Ajouter cet élément au poster").click().run()
             self.assertFalse(app.exception, str(app.exception))
             self.assertEqual(app.session_state["project"].landmarks.peaks[0].osm_id, "node/12")
             self.assertTrue(app.session_state["project"].landmarks.peaks[0].force_display)
+            self.assertEqual(len(app.session_state["guided_candidates"]), 1)
             before = app.session_state["project"]
             app.radio(key="step").set_value("Avancé").run()
             next(b for b in app.button if b.label == "Appliquer les reglages").click().run()
@@ -95,18 +96,14 @@ class InterfaceTests(unittest.TestCase):
             self.assertFalse(app.error, str(app.error))
             self.assertEqual(app.session_state["project"], before)
             app.radio(key="step").set_value("Sommets et lieux").run()
-            next(b for b in app.button if b.label == "Retirer cet élément").click().run()
-            self.assertEqual(app.session_state["project"].landmarks.peaks, [])
-            self.assertEqual(app.session_state["project"].landmarks.excluded_peaks, ["Pic Test"])
+            self.assertEqual(app.dataframe[0].value["name"].tolist(), ["Pic Test"])
 
     def test_invalid_framing_keeps_existing_project(self):
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory)
             project = small_project(base)
             app = self.app(project, base / "project.yaml")
-            app.radio(key="step").set_value("Cadrage et données").run()
-            next(w for w in app.number_input if w.label == "Direction centrale du regard (°)").set_value(0.0)
-            next(b for b in app.button if b.label == "Appliquer le cadrage").click().run()
+            next(w for w in app.number_input if w.label == "Direction centrale du regard (°)").set_value(0.0).run()
             self.assertTrue(app.error)
             self.assertEqual(app.session_state["project"], project)
 
@@ -128,8 +125,86 @@ class InterfaceTests(unittest.TestCase):
             with patch("panopy.geometry.Geometry.crest_candidates", return_value=[crest]):
                 app.button(key="generate_preview").click().run()
             app.radio(key="step").set_value("Sommets et lieux").run()
-            next(b for b in app.button if b.label == "Masquer ce sommet automatique").click().run()
-            self.assertEqual(app.session_state["project"].landmarks.excluded_peaks, ["Pic Test"])
+            table = app.dataframe[0].value
+            self.assertEqual(table["name"].tolist(), ["Pic Test"])
+            self.assertEqual(table["source"].tolist(), ["Automatique"])
+            from panopy.guide import apply_landmark_rows, landmark_rows
+            details = app.session_state["history"][-1]["landmark_details"]
+            rows = landmark_rows(app.session_state["project"], details)
+            rows[0]["enabled"] = False
+            hidden = apply_landmark_rows(app.session_state["project"], rows, details)
+            self.assertEqual(hidden.landmarks.excluded_peaks, ["Pic Test"])
+
+    def test_style_sample_and_viewpoint_are_live_without_osm_or_terrain_reads(self):
+        from panopy.terrain import LocalTerrain
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            project = small_project(base)
+            project.data.peaks_file.unlink()
+            project.data.near_file.unlink()
+            app = self.app(project, base / "project.yaml")
+            with patch.object(LocalTerrain, "_load", side_effect=AssertionError("Pas de lecture MNT")):
+                next(w for w in app.number_input if w.label == "Direction centrale du regard (°)").set_value(190.0).run()
+                self.assertEqual(app.session_state["project"].observer.az_start, 160.0)
+                app.radio(key="step").set_value("Ambiance et texte").run()
+                next(w for w in app.checkbox if w.label == "Sous-titre automatique depuis le nom du lieu").uncheck().run()
+                next(w for w in app.text_input if w.label == "Sous-titre personnalisé").set_value("Ma vue").run()
+            self.assertFalse(app.exception, str(app.exception))
+            self.assertFalse(app.error, str(app.error))
+            self.assertEqual(app.session_state["project"].poster.subtitle, "Ma vue")
+            self.assertTrue(app.session_state["style_sample"]["png"])
+            app.radio(key="step").set_value("Point de vue et cadrage").run()
+            app.button(key="framing_relief").click().run()
+            self.assertFalse(app.exception, str(app.exception))
+            self.assertTrue(app.session_state["relief_preview"]["png"])
+
+    def test_search_local_then_online_only_on_submit_and_retains_local_on_error(self):
+        import requests
+        from panopy.guide import Candidate
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            project = small_project(base)
+            project.data.peaks_file.write_text(json.dumps({"elements": [
+                {"type": "node", "id": 12, "lat": 0.49, "lon": 0.5,
+                 "tags": {"name": "Pic Test", "natural": "peak", "ele": "120"}}
+            ]}), encoding="utf-8")
+            app = self.app(project, base / "project.yaml")
+            app.radio(key="step").set_value("Sommets et lieux").run()
+            with patch("panopy.guide.search_online") as remote:
+                app.checkbox(key="allow_online").check().run()
+                app.text_input(key="landmark_query").set_value("Test").run()
+                remote.assert_not_called()
+                next(b for b in app.button if b.label == "Rechercher").click().run()
+                remote.assert_not_called()
+                remote.side_effect = requests.exceptions.ConnectionError("hors ligne")
+                next(b for b in app.button if b.label == "Compléter les résultats en ligne").click().run()
+                self.assertEqual(len(app.session_state["guided_candidates"]), 1)
+                self.assertTrue(app.error)
+            with patch("panopy.guide.search_online", return_value=[
+                Candidate("node/42", "Tour", "lieu", 0.49, 0.5, 120, 20, 180, 1100)
+            ]) as remote:
+                app.session_state["last_online_request"] = -100
+                app.text_input(key="landmark_query").set_value("Tour").run()
+                next(b for b in app.button if b.label == "Rechercher").click().run()
+                self.assertEqual(app.session_state["guided_candidates"][0][0].osm_id, "node/42")
+                next(b for b in app.button if b.label == "Rechercher").click().run()
+                remote.assert_called_once()
+
+    def test_named_advanced_editors_and_custom_format(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            app = self.app(small_project(base), base / "project.yaml")
+            app.radio(key="step").set_value("Avancé").run()
+            labels = [e.label for e in app.expander]
+            self.assertTrue({"Jour", "Nuit", "60x20", "60x30", "Sommets principaux",
+                             "Sommets secondaires", "Sommets automatiques"} <= set(labels))
+            self.assertFalse({"Theme", "Format", "LabelStyle"} & set(labels))
+            app.radio(key="step").set_value("Ambiance et texte").run()
+            next(w for w in app.text_input if w.label == "Nom du nouveau format").set_value("Mon poster")
+            next(b for b in app.button if b.label == "Dupliquer ce format").click().run()
+            self.assertFalse(app.exception, str(app.exception))
+            self.assertIn("Mon poster", app.session_state["project"].formats)
+            self.assertEqual(app.selectbox(key="active_format").value, "Mon poster")
 
 
 if __name__ == "__main__":

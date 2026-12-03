@@ -98,15 +98,26 @@ enregistre un nouveau YAML sans écraser un fichier existant et commence avec
 des repères vides et des chemins OSM distincts. Les styles sont copiés depuis
 le projet fourni à l'interface et peuvent ensuite être modifiés indépendamment.
 
-1. **Point de vue** : renseigner coordonnées et altitude de l'œil, exprimée
-   au-dessus du niveau de la mer.
-2. **Cadrage et données** : orienter le regard, régler la largeur et la portée,
-   contrôler les fichiers et, si nécessaire, proposer des zones puis télécharger
-   les données. Un aperçu est accessible depuis cette étape. Si la portée
-   change, les strates sont adaptées et des accents peuvent être supprimés.
-3. **Sommets et lieux** : chercher dans les données locales ou lancer une
-   recherche OSM en ligne, puis choisir un résultat par sa distance, son azimut
-   et son identifiant. Le bouton de proposition estime la visibilité des
+1. **Point de vue et cadrage** : renseigner coordonnées et altitude de l'œil,
+   orienter le regard, régler largeur et portée. Un schéma du secteur orienté
+   nord est toujours affiché et actualisé à chaque modification valide, sans
+   réseau ni calcul de terrain. Vérifier/télécharger les tuiles, puis calculer
+   le **relief seul**, sans fichiers OSM. Si la portée change, les strates sont
+   adaptées et des accents peuvent être supprimés.
+2. **Sommets et lieux** : préparer les extraits OSM ; renseigner séparément
+   **nom du projet/application** et **contact** pour identifier les requêtes.
+   Un tableau commun réunit sélections utilisateur et sommets automatiques
+   issus du dernier aperçu : catégorie, importance, affichage, retrait,
+   origine, direction, distance et visibilité estimée. Masquer conserve le
+   repère ; retirer le supprime. Modifier un sommet automatique le rend
+   persistant. Pour convertir un ancien repère sans position/altitude résolues,
+   générer d'abord un aperçu complet. Un sommet converti ou retiré est exclu
+   du remplissage automatique.
+   La recherche commence localement ; si aucun résultat n'est trouvé et que
+   l'option en ligne est autorisée, elle interroge OSM. Un autre bouton permet
+   de compléter les résultats locaux. Les erreurs réseau sont signalées et
+   les résultats locaux restent disponibles. Les résultats ne disparaissent
+   pas après un ajout. Le bouton de proposition estime la visibilité des
    jusqu'à **30 candidats locaux**, classés par altitude OSM lorsqu'elle est
    connue ; ce n'est pas une liste exhaustive. Les calculs utilisent le MNT et restent approximatifs.
    Une sélection explicite conserve le sommet même si le modèle le juge masqué :
@@ -115,18 +126,30 @@ le projet fourni à l'interface et peuvent ensuite être modifiés indépendamme
    Les ajouts automatiques historiques peuvent être désactivés ou retirés
    individuellement après un aperçu ; retirer un sommet sélectionné empêche
    aussi son ajout automatique.
-4. **Ambiance et texte** : choisir Jour ou Nuit et personnaliser les couleurs,
-   la lumière, le relief et le titre. Chaque thème conserve ses réglages ; le
-   choix d'un autre thème n'écrase pas une personnalisation.
-5. **Aperçu et export** : générer un aperçu fidèle, zoomer et comparer les six
+3. **Ambiance et texte** : choisir Jour ou Nuit, personnaliser couleurs,
+   lumière depuis la gauche/droite, relief, titre et sous-titre. Le sous-titre
+   automatique utilise le nom du lieu ; il peut être personnalisé, avec ou
+   sans coordonnées/altitude. Chaque thème conserve ses réglages.
+   Un **échantillon permanent** utilise le vrai compositeur, un relief fictif
+   et des exemples d'étiquettes, sans lire de DEM ni d'OSM. Il est actualisé
+   automatiquement, mais ne valide ni visibilité ni encombrement réel.
+   Dupliquer une mise en page pour créer un format personnalisé ; les
+   dimensions incompatibles avec ses marges et encarts sont refusées.
+4. **Aperçu et export** : générer un aperçu fidèle, zoomer et comparer les six
    dernières variantes en mémoire. Le mode rapide simplifie uniquement la grille
    horizontale ; l'export final garde la précision configurée.
    Choisir SVG, PDF et/ou PNG et exporter. Si les réglages appliqués, le couple
    format/thème ou les données ont changé, un nouvel aperçu est nécessaire.
    Les fichiers sont écrits dans le dossier configuré et téléchargeables.
 
-**Appliquer** chaque formulaire avant de changer d'étape : une configuration
-invalide affiche une erreur et laisse les derniers réglages valides actifs.
+Les réglages guidés sont **appliqués à chaque modification validée**
+(validation du champ ou sortie de saisie). Les aperçus légers suivent ces
+réglages ; les calculs de terrain et le rendu complet restent explicites.
+Une configuration invalide affiche une erreur et laisse les derniers réglages
+valides actifs. Dans **Avancé**, l'échantillon suit le brouillon valide,
+mais **Appliquer les réglages** reste nécessaire pour modifier le projet.
+Le YAML complet et les formulaires de création/identification ont aussi une
+validation explicite.
 Dans la barre latérale, **Enregistrer les réglages** sauvegarde une configuration
 autonome, par défaut `edition.yaml`. Le remplacement d'un fichier existant
 nécessite une autorisation explicite. Les modifications non enregistrées sont
@@ -139,10 +162,36 @@ encore pris en charge. La carte et le placement manuel ne sont pas nécessaires
 
 La recherche locale utilise uniquement les extraits sommets et lieux existants :
 ils ne contiennent pas tous les lieux OSM. La recherche en ligne est déclenchée
-par son bouton et transmet le nom et l'enveloppe géographique du panorama au
-service Overpass configuré ; elle demande une identification/contact OSM dans
-les réglages de données. Le résultat sélectionné est conservé dans le projet
+uniquement par une recherche soumise avec l'autorisation en ligne activée,
+jamais à chaque frappe. Elle transmet le nom et l'enveloppe géographique du
+panorama au service Overpass configuré ; elle demande une identification/contact
+OSM. Les réponses sont gardées dix minutes en mémoire et deux requêtes
+distinctes sont espacées d'au moins cinq secondes. Le résultat sélectionné est conservé dans le projet
 pour rester utilisable hors ligne. Les téléchargements sont également explicites.
+
+### Connexions HTTPS
+
+Les recherches et téléchargements vérifient les certificats via les autorités
+du **système d'exploitation** (`truststore`), sans modifier globalement Python.
+Cela permet notamment d'utiliser les certificats approuvés par Windows.
+Si une autorité privée n'est pas installée, demander son installation à
+l'administrateur ou indiquer un fichier PEM approuvé avant de lancer panoPy :
+
+```powershell
+$env:REQUESTS_CA_BUNDLE = 'C:\certificats\autorites-approuvees.pem'
+```
+
+Une erreur de certificat reste bloquante pour la connexion concernée et
+explique cette possibilité. Ne pas désactiver la vérification HTTPS.
+
+### Évolutions différées
+
+Après cette refonte :
+- carte de cadrage en ligne avec secteur superposé ; facultative et non
+  bloquante hors connexion, le schéma local restant toujours disponible ;
+- recherche de sommets visibles plus exhaustive que les 30 candidats actuels ;
+- bibliothèque de projets et de palettes ;
+- export d'un projet transportable avec ses ressources.
 
 ### Flux CLI et cache
 
@@ -190,6 +239,9 @@ src/panopy/
   data.py         # préparation explicite des tuiles et extraits OSM
   cache.py        # échantillons MNT et préparation persistants
   workspace.py    # sauvegarde autonome et duplication de projets
+  guide.py        # recherche et édition guidée des repères
+  network.py      # connexions HTTPS avec certificats du système
+  preview.py      # secteur local, profils DEM et échantillon de style
   cli.py          # commandes et compatibilité historique
   ui.py           # atelier Streamlit local (option [ui])
 projects/cintegabelle/
